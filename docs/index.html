@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8"/>
@@ -553,6 +553,150 @@ thead .col-sep-h{
   }
   body.printing-report #print-report-area thead { display: table-header-group; }
   @page { size: landscape; margin: 10mm; }
+}
+
+/* =====================================================================
+   SANDINGAN RUP — REDESIGN (scoped ke #sec-sandingan, menu lain aman)
+   ===================================================================== */
+#sec-sandingan{
+  --sd-line:#E7EBF3; --sd-ink:#0B1730; --sd-mute:#64748B;
+  --sd-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px -14px rgba(15,23,42,.18);
+}
+#sec-sandingan .sand-hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:26px 30px;margin-bottom:18px;color:#fff;
+  background:
+    radial-gradient(900px 260px at 100% -30%,rgba(124,58,237,.6),transparent 60%),
+    radial-gradient(500px 200px at 0% 120%,rgba(14,165,233,.35),transparent 60%),
+    linear-gradient(120deg,#0F1C2E 0%,#1E3A8A 55%,#2563EB 100%);
+  box-shadow:0 18px 40px -20px rgba(30,58,138,.7);
+}
+#sec-sandingan .sand-hero::after{
+  content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 36px rgba(255,255,255,.04),0 0 0 72px rgba(255,255,255,.025);
+}
+#sec-sandingan .sand-hero-eyebrow{
+  display:inline-block;padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:800;
+  letter-spacing:.09em;text-transform:uppercase;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);margin-bottom:10px;
+}
+#sec-sandingan .sand-hero .page-title{color:#fff;font-size:27px;margin:0 0 6px;letter-spacing:-.03em}
+#sec-sandingan .sand-hero .page-sub{color:rgba(255,255,255,.78);margin:0;max-width:680px;font-size:13px}
+#sec-sandingan .sand-hero .page-sub strong{color:#fff}
+
+#sec-sandingan .filter-panel{border-radius:16px;border:1px solid var(--sd-line);box-shadow:var(--sd-shadow)}
+#sec-sandingan .filter-header{padding:15px 20px}
+#sec-sandingan .filter-title{font-size:15px;font-weight:800;color:var(--sd-ink)}
+#sec-sandingan .filter-body{padding:16px 20px 20px;background:linear-gradient(180deg,#FBFCFE,#fff)}
+#sec-sandingan .fld label{font-size:10.5px;letter-spacing:.08em;color:var(--sd-mute)}
+#sec-sandingan .fld select,
+#sec-sandingan .fld input[type=text]{
+  border-radius:10px;padding:9px 12px;background:#F6F8FC;border:1px solid var(--sd-line);transition:all .15s;
+}
+#sec-sandingan .fld select:hover,#sec-sandingan .fld input[type=text]:hover{border-color:#CBD5E1}
+#sec-sandingan .fld select:focus,#sec-sandingan .fld input[type=text]:focus{
+  background:#fff;border-color:#3B82F6;box-shadow:0 0 0 4px rgba(59,130,246,.14);
+}
+#sec-sandingan .btn{border-radius:10px}
+#sec-sandingan .btn-primary{background:linear-gradient(135deg,#2563EB,#4F46E5);box-shadow:0 8px 18px -8px rgba(37,99,235,.8)}
+#sec-sandingan .btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#sec-sandingan .btn-ghost{background:#fff;border-color:var(--sd-line)}
+
+#sec-sandingan .sand-legend{
+  background:#fff;border:1px solid var(--sd-line);border-radius:14px;padding:10px 16px;
+  box-shadow:var(--sd-shadow);gap:8px 16px;
+}
+#sec-sandingan .sand-legend-dot{box-shadow:0 0 0 3px rgba(148,163,184,.18)}
+
+#sec-sandingan .sand-summary{gap:14px}
+#sec-sandingan .sand-scard{
+  --c:#64748B;position:relative;overflow:hidden;border:1px solid var(--sd-line);border-radius:16px;
+  padding:18px 18px 34px;background:#fff;box-shadow:var(--sd-shadow);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+#sec-sandingan .sand-scard:hover{transform:translateY(-3px);box-shadow:0 16px 30px -16px rgba(15,23,42,.28)}
+#sec-sandingan .sand-scard.all{--c:#2563EB}
+#sec-sandingan .sand-scard.done{--c:#16A34A}
+#sec-sandingan .sand-scard.run{--c:#F59E0B}
+#sec-sandingan .sand-scard.wait{--c:#94A3B8}
+#sec-sandingan .sand-scard.cancel{--c:#EF4444}
+#sec-sandingan .sand-scard::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+#sec-sandingan .sand-scard::after{
+  content:'';position:absolute;left:18px;right:18px;bottom:14px;height:6px;border-radius:99px;
+  background:linear-gradient(90deg,var(--c) var(--p,0%),#EDF1F7 var(--p,0%));transition:background .4s;
+}
+#sec-sandingan .sand-scard-lbl{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--sd-mute)}
+#sec-sandingan .sand-scard-val{font-size:28px;font-weight:800;letter-spacing:-.04em;color:var(--sd-ink);margin-top:6px;font-variant-numeric:tabular-nums}
+#sec-sandingan .sand-scard-pct{font-size:12px;font-weight:600;color:var(--c)}
+
+#sec-sandingan .kpi-grid-4{gap:14px}
+#sec-sandingan .kpi-grid-4 .scard{border-radius:16px;border:1px solid var(--sd-line);box-shadow:var(--sd-shadow);padding:18px 20px}
+#sec-sandingan .kpi-grid-4 .scard-value{font-size:clamp(16px,1.5vw,22px);letter-spacing:-.03em}
+#sec-sandingan .kpi-grid-4 .scard-label{font-size:11px;letter-spacing:.07em}
+
+#sec-sandingan .sand-viewtabs{
+  background:#fff;border:1px solid var(--sd-line);border-radius:16px;padding:7px 8px;box-shadow:var(--sd-shadow);
+}
+#sec-sandingan .sand-viewtab{border:none;background:transparent;border-radius:11px;padding:9px 15px;font-size:12.5px;color:var(--sd-mute)}
+#sec-sandingan .sand-viewtab:hover{background:#F1F5F9;color:var(--sd-ink)}
+#sec-sandingan .sand-viewtab.active{
+  background:linear-gradient(135deg,#2563EB,#4F46E5);color:#fff;box-shadow:0 8px 16px -8px rgba(37,99,235,.9);
+}
+
+#sec-sandingan .tbl-wrap{border-radius:18px;border:1px solid var(--sd-line);box-shadow:var(--sd-shadow);background:#fff}
+#sec-sandingan .tbl-topbar{background:#fff;padding:14px 18px;border-bottom:1px solid var(--sd-line)}
+#sec-sandingan .tbl-topbar-info{font-weight:700;color:var(--sd-ink)}
+#sec-sandingan #sand-detail-view .tbl-scroll{max-height:72vh;overflow:auto}
+#sec-sandingan table.dt th{
+  background:linear-gradient(180deg,#16263F,#0F1C2E);color:#B8C4D6;font-size:10.5px;
+  padding:13px 8px;border-bottom:1px solid rgba(255,255,255,.06);z-index:3;
+}
+#sec-sandingan #t-sand thead th:nth-child(-n+7){box-shadow:inset 0 -3px 0 #3B82F6}
+#sec-sandingan #t-sand thead th:nth-child(n+9){box-shadow:inset 0 -3px 0 #22C55E}
+#sec-sandingan .sand-th-sort:hover{color:#fff;background:rgba(255,255,255,.04)}
+#sec-sandingan table.dt.tbl-compact th,
+#sec-sandingan table.dt.tbl-compact td{padding:11px 8px;font-size:11.5px;line-height:1.45}
+#sec-sandingan table.dt td{border-bottom:1px solid #F0F3F9}
+#sec-sandingan table.dt tbody tr{transition:background .12s}
+#sec-sandingan table.dt tbody tr:hover td{background:rgba(37,99,235,.05)}
+#sec-sandingan .mono{font-variant-numeric:tabular-nums}
+
+#sec-sandingan tbody tr.row-selesai   {background:linear-gradient(90deg,rgba(22,163,74,.08),rgba(22,163,74,0) 55%)}
+#sec-sandingan tbody tr.row-berjalan  {background:linear-gradient(90deg,rgba(245,158,11,.10),rgba(245,158,11,0) 55%)}
+#sec-sandingan tbody tr.row-belum     {background:#fff}
+#sec-sandingan tbody tr.row-dibatalkan{background:linear-gradient(90deg,rgba(239,68,68,.09),rgba(239,68,68,0) 55%)}
+
+#sec-sandingan .col-sep{background:linear-gradient(180deg,#2563EB,#7C3AED)!important}
+
+#sec-sandingan .sand-status{padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid transparent}
+#sec-sandingan .sand-selesai   {background:#E8F8EE;color:#127A3C;border-color:#BDE9CC}
+#sec-sandingan .sand-berjalan  {background:#FFF6DD;color:#9A6200;border-color:#F6DE9C}
+#sec-sandingan .sand-belum     {background:#F1F4F9;color:#5B6B80;border-color:#E1E7F0}
+#sec-sandingan .sand-dibatalkan{background:#FDECEC;color:#B42323;border-color:#F6C6C6}
+#sec-sandingan .badge{border-radius:8px;padding:3px 8px}
+
+#sec-sandingan .tbl-pagination{background:#fff;border-top:1px solid var(--sd-line);padding:12px 18px}
+#sec-sandingan .page-btn{border-radius:10px;border-color:var(--sd-line)}
+#sec-sandingan .page-btn:hover:not(:disabled){background:#2563EB;border-color:#2563EB;color:#fff}
+
+#sec-sandingan .sk-row td{padding:15px 8px!important}
+#sec-sandingan .sk-bar{
+  height:12px;border-radius:6px;
+  background:linear-gradient(90deg,#EEF2F8 25%,#F8FAFD 37%,#EEF2F8 63%);background-size:400% 100%;
+  animation:sdShimmer 1.3s ease infinite;
+}
+@keyframes sdShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+#sand-tbody tr:not(.sk-row){animation:sdIn .35s ease both}
+@keyframes sdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  #sand-tbody tr,#sec-sandingan .sk-bar,#sec-sandingan .sand-scard{animation:none!important;transition:none!important}
+}
+
+@media (max-width:1200px){#sec-sandingan table.tbl-compact{min-width:1180px}}
+@media (max-width:640px){
+  #sec-sandingan .sand-hero{padding:20px 18px;border-radius:16px}
+  #sec-sandingan .sand-hero .page-title{font-size:20px}
+  #sec-sandingan .sand-scard-val{font-size:22px}
 }
 </style>
 </head>
@@ -1386,11 +1530,14 @@ thead .col-sep-h{
 
   <!-- ===================== SANDINGAN ===================== -->
   <section id="sec-sandingan" class="section">
-    <h1 class="page-title">Sandingan RUP vs Realisasi</h1>
-    <p class="page-sub">
-      Data RUP sebagai induk, dilengkapi status realisasinya. Paket yang belum terealisasi tetap ditampilkan.
-      Filter berdasarkan <strong>Metode</strong> dan <strong>Jenis Pengadaan</strong>.
-    </p>
+    <header class="sand-hero">
+      <span class="sand-hero-eyebrow">Monitoring Pengadaan</span>
+      <h1 class="page-title">Sandingan RUP vs Realisasi</h1>
+      <p class="page-sub">
+        Data RUP sebagai induk, dilengkapi status realisasinya. Paket yang belum terealisasi tetap ditampilkan.
+        Filter berdasarkan <strong>Metode</strong> dan <strong>Jenis Pengadaan</strong>.
+      </p>
+    </header>
 
     <!-- Filter Panel -->
     <div class="filter-panel" style="margin-bottom:14px">
@@ -6019,12 +6166,33 @@ const filterSandGabungan     = (metode) => gotoSandingan({ metode, hanya_gabunga
 
 function escJs(s) { return String(s||'').replace(/'/g, "\\'"); }
 
+// Skeleton loading pengganti spinner (Sandingan RUP)
+function sandSkeletonRows(n = 8) {
+  const widths = [24, 90, 200, 70, 70, 70, 80, 0, 80, 90, 80, 70]; // 0 = kolom pemisah
+  const cells = widths.map(w => w === 0
+    ? '<td class="col-sep"></td>'
+    : `<td><div class="sk-bar" style="width:100%;max-width:${w}px"></div></td>`).join('');
+  return Array.from({ length: n }, () => `<tr class="sk-row">${cells}</tr>`).join('');
+}
+
+// Isi progress bar tiap kartu KPI status (CSS var --p)
+function sandApplyKpiBars(st) {
+  const total = st.total_paket_semua || st.total_paket_rup || 0;
+  const set = (cls, n) => {
+    const el = document.querySelector(`#sec-sandingan .sand-scard.${cls}`);
+    if (el) el.style.setProperty('--p', total > 0 ? Math.min(100, n / total * 100).toFixed(1) + '%' : '0%');
+  };
+  set('all', total);
+  set('done', st.selesai || 0);
+  set('run', st.sedang_berjalan || 0);
+  set('wait', st.belum_berproses || 0);
+  set('cancel', st.dibatalkan || 0);
+}
+
 async function loadSandingan(page=1) {
   SAND.page = page;
   const tbody = document.getElementById('sand-tbody');
-  tbody.innerHTML = `<tr><td colspan="12">
-    <div class="empty-state"><div class="spin"></div>
-    <p style="margin-top:10px">Memuat sandingan data...</p></div></td></tr>`;
+  tbody.innerHTML = sandSkeletonRows(8);
 
   // Update KPI jadi loading
   ['sand-kpi-total','sand-kpi-selesai','sand-kpi-berjalan','sand-kpi-belum','sand-kpi-batal',
@@ -6108,6 +6276,7 @@ async function loadSandingan(page=1) {
     document.getElementById('sand-kpi-berjalan-pct').textContent = pct(st.sedang_berjalan || 0);
     document.getElementById('sand-kpi-belum-pct').textContent    = pct(st.belum_berproses || 0);
     document.getElementById('sand-kpi-batal-pct').textContent    = pct(st.dibatalkan || 0);
+    sandApplyKpiBars(st);
 
     document.getElementById('sand-kpi-pagu-rp').textContent    = IDRf(st.total_pagu    || 0);
     document.getElementById('sand-kpi-kontrak-rp').textContent  = IDRf(st.total_kontrak || 0);
