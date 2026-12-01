@@ -36,7 +36,11 @@ export class SandinganService {
     });
 
     if (p.status_paket) {
-      rows = rows.filter((r: any) => p.status_paket === "Belum Berproses" ? !r.ada_realisasi : r.status_realisasi === p.status_paket);
+      rows = rows.filter((r: any) => {
+        if (p.status_paket === "Belum Berproses") return !r.ada_realisasi && r.status_realisasi !== "Dibatalkan";
+        if (p.status_paket === "Sedang Berjalan") return ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi);
+        return r.status_realisasi === p.status_paket;
+      });
     }
     if (p.search) {
       const terms = N.keywords(p.search);

@@ -366,13 +366,30 @@ tr.row-merged-alias{
   background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:10px;line-height:1.45;
 }
 /* Rekap Laporan styling selaras Sandingan RUP */
-table.dt.rk-dt{font-size:12.5px}
-table.dt.rk-dt th{padding:10px 12px;font-size:10.5px}
-table.dt.rk-dt td{padding:9px 12px;border-bottom:1px solid #F1F5F9}
-table.dt.rk-dt tr.rk-total-row td{
-  background:#F1F5F9!important;font-weight:800;color:#0F1C2E;
-  border-top:2px solid #CBD5E1;border-bottom:none;padding:10px 12px;
+table.dt.rk-dt{font-size:12.5px;border-collapse:collapse;width:100%}
+table.dt.rk-dt thead th{
+  background:linear-gradient(180deg,#16263E 0%,#0F1C2E 100%);
+  color:#CBD5E1;padding:10px 12px;font-size:10.5px;letter-spacing:.05em;
+  border-bottom:2px solid #1E3A5F;
 }
+table.dt.rk-dt tbody tr:nth-child(even) td{background:#FAFBFD}
+table.dt.rk-dt tbody tr:hover td{background:#EFF6FF!important;transition:background .12s}
+table.dt.rk-dt td{padding:9px 12px;border-bottom:1px solid #EEF2F6;font-variant-numeric:tabular-nums}
+table.dt.rk-dt tr.rk-total-row td{
+  background:linear-gradient(180deg,#F1F5F9 0%,#E2E8F0 100%)!important;
+  font-weight:800;color:#0F1C2E;border-top:2px solid #94A3B8;
+  border-bottom:none;padding:10px 12px;
+}
+.rk-link{color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s,color .15s}
+.rk-link:hover{color:#1D4ED8!important;border-bottom-color:#3B82F6}
+.rk-num-pill{
+  display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700;
+  text-decoration:none;transition:transform .1s,filter .12s;
+}
+.rk-num-pill:hover{filter:brightness(.94);transform:translateY(-1px)}
+.rk-pill-selesai{background:#DCFCE7;color:#15803D}
+.rk-pill-berjalan{background:#FEF3C7;color:#B45309}
+.rk-pill-belum{background:#F1F5F9;color:#475569}
 .rk-source-pill{
   display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;
   font-size:10.5px;font-weight:700;letter-spacing:.02em;
@@ -1370,7 +1387,7 @@ thead .col-sep-h{
         <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
       </div>
       <div id="rk-transaksi-belum-note" style="display:none;padding:10px 14px;font-size:12px;color:#9A3412;background:#FFF7ED;border-bottom:1px solid #FED7AA">
-        ⏳ <a href="#" id="rk-transaksi-belum-jml" style="color:inherit;font-weight:700" onclick="filterSandByTransaksi('','Belum Berproses');return false" title="Klik untuk lihat semua paket yang belum berproses">0</a>
+        ⏳ <a href="#sandingan" id="rk-transaksi-belum-jml" style="color:inherit;font-weight:700" onclick="filterSandByTransaksi('','Belum Berproses');return false" title="Klik untuk lihat semua paket yang belum berproses">0</a>
         paket <b>belum ada transaksi/realisasi</b> sama sekali (pagu <span id="rk-transaksi-belum-pagu">Rp 0</span>) — belum tercatat di kanal manapun (di luar paket rencana Tender/Seleksi, yang sudah digabung ke baris "Tender" di bawah sebagai kolom Belum).
       </div>
       <div class="tbl-scroll">
@@ -6231,24 +6248,74 @@ async function loadRecapJenis() {
 // transaksi), lalu reload tabel — dipakai oleh angka-angka yang bisa diklik
 // di tabel-tabel Rekap Laporan (Jenis Pengadaan, Metode Pemilihan, Sumber
 // Transaksi) supaya langsung "tembus" lihat daftar paketnya di Sandingan RUP.
+function ensureSelectOption(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (val && !Array.from(el.options).some(o => o.value === val)) {
+    const opt = document.createElement('option');
+    opt.value = val; opt.textContent = val;
+    el.appendChild(opt);
+  }
+  el.value = val || '';
+}
+
+async function gotoRUP(f = {}) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-rup')?.classList.add('active');
+  document.querySelector('[data-s="rup"]')?.classList.add('active');
+  try { history.replaceState(null, '', '#rup'); } catch (_) {}
+  comboClear('rup-satker');
+  COMBO_APPLIED['rup-satker'] = '';
+  ['rup-metode','rup-sumber','rup-kode','rup-nama'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ensureSelectOption('rup-cara',  f.cara  || '');
+  ensureSelectOption('rup-jenis', f.jenis || '');
+  S.rupF = {
+    satker: '', cara: f.cara || '', metode: '',
+    jenis: f.jenis || '', sumber: '', kode: '', nama: '',
+  };
+  await loadRUP(1);
+  document.getElementById('sec-rup')?.scrollIntoView({ behavior:'smooth' });
+}
+const filterRupFromRekap = (f = {}) => gotoRUP(f);
+
 async function gotoSandingan(f = {}) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
   document.getElementById('sec-sandingan')?.classList.add('active');
   document.querySelector('[data-s="sandingan"]')?.classList.add('active');
+  try { history.replaceState(null, '', '#sandingan'); } catch (_) {}
   SAND_RINCIAN_SATKER = null;
   const rincianWrap = document.getElementById('sand-vt-rincian-wrap');
   if (rincianWrap) rincianWrap.style.display = 'none';
-  setSandView('detail');
-  await loadSandingan(1);
-  document.getElementById('sand-metode').value    = f.metode    || '';
-  document.getElementById('sand-jenis').value     = f.jenis     || '';
-  document.getElementById('sand-status').value    = f.status    || '';
-  document.getElementById('sand-transaksi').value = f.transaksi || '';
+  // Reset filter lain agar angka persis dengan yang diklik di Rekap
+  comboClear('sand-satker');
+  COMBO_APPLIED['sand-satker'] = '';
+  ['sand-sumber','sand-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ensureSelectOption('sand-metode',    f.metode    || '');
+  ensureSelectOption('sand-jenis',     f.jenis     || '');
+  ensureSelectOption('sand-status',    f.status    || '');
+  ensureSelectOption('sand-transaksi', f.transaksi || '');
   document.getElementById('sand-hanya-gabungan').checked = !!f.hanya_gabungan;
+  SAND.f = {
+    kode_satker:      '',
+    metode_pengadaan: f.metode    || '',
+    jenis_pengadaan:  f.jenis     || '',
+    status_paket:     f.status    || '',
+    sumber_dana:      '',
+    sumber_transaksi: f.transaksi || '',
+    search:           '',
+    hanya_gabungan:   !!f.hanya_gabungan,
+  };
   warnSandTransaksiBelum();
-  applySand();
-  document.getElementById('sec-sandingan').scrollIntoView({ behavior:'smooth' });
+  SAND.view = 'detail';
+  document.getElementById('sand-vt-detail')?.classList.add('active');
+  document.getElementById('sand-vt-rekap')?.classList.remove('active');
+  document.getElementById('sand-vt-rincian')?.classList.remove('active');
+  document.getElementById('sand-detail-view').style.display = 'block';
+  document.getElementById('sand-alt-view').style.display = 'none';
+  await loadSandingan(1);
+  document.getElementById('sec-sandingan')?.scrollIntoView({ behavior:'smooth' });
 }
 const filterSandByJenis     = (jenisPengadaan, statusPaket) => gotoSandingan({ jenis: jenisPengadaan, status: statusPaket });
 const filterSandByMetode    = (metode, statusPaket)         => gotoSandingan({ metode, status: statusPaket });
@@ -6650,41 +6717,51 @@ async function loadRekap() {
     if (rkEfiSub) rkEfiSub.textContent = efiPct.toFixed(2) + '% dari pagu paket selesai';
     if (rkKontrak) rkKontrak.textContent = IDR(d.kontrak_selesai || 0);
 
-    // ── a) Tabel Cara Pengadaan (sinkron menu Rencana RUP) ──
+    // ── a) Tabel Cara Pengadaan (sinkron menu Rencana RUP + link ke #rup) ──
     const cara = (resRup && resRup.status === 'success' && Array.isArray(resRup.data?.cara_summary))
       ? resRup.data.cara_summary.map(r => ({ cara_pengadaan: r.cara_pengadaan, jumlah_paket: r.total, nilai: r.total_pagu }))
       : (d.rekap_cara || []);
     cariCaraTbody.innerHTML = cara.length ? cara.map((r,i) => `
       <tr>
-        <td>${i+1}</td>
-        <td>${caraBadge(r.cara_pengadaan)}</td>
-        <td class="text-right mono">${fmt(r.jumlah_paket)}</td>
-        <td class="text-right mono" style="font-weight:600">${IDRf(r.nilai)}</td>
+        <td class="mono" style="color:#94A3B8">${i+1}</td>
+        <td>
+          <a href="#rup" class="rk-link" onclick="filterRupFromRekap({cara:'${escJs(r.cara_pengadaan)}'});return false" title="Buka menu Rencana (RUP) filter ${escJs(r.cara_pengadaan)}">
+            ${caraBadge(r.cara_pengadaan)}
+          </a>
+        </td>
+        <td class="text-right mono">
+          <a href="#rup" class="rk-link" style="font-weight:700" onclick="filterRupFromRekap({cara:'${escJs(r.cara_pengadaan)}'});return false" title="Lihat ${fmt(r.jumlah_paket)} paket di menu Rencana (RUP)">${fmt(r.jumlah_paket)}</a>
+        </td>
+        <td class="text-right mono" style="font-weight:700;color:#0F1C2E">${IDRf(r.nilai)}</td>
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(cara.reduce((s,r)=>s+Number(r.jumlah_paket||0),0))}</td>
+        <td class="text-right mono"><a href="#rup" class="rk-link" onclick="filterRupFromRekap({});return false" title="Lihat semua di menu Rencana (RUP)">${fmt(cara.reduce((s,r)=>s+Number(r.jumlah_paket||0),0))}</a></td>
         <td class="text-right mono">${IDRf(cara.reduce((s,r)=>s+Number(r.nilai||0),0))}</td>
       </tr>` : `<tr><td colspan="4"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── b.0) Tabel Jenis Pengadaan (sinkron menu Rencana RUP) ──
+    // ── b.0) Tabel Jenis Pengadaan (sinkron menu Rencana RUP + link ke #rup) ──
     const jenisRup = (resRup && resRup.status === 'success' && Array.isArray(resRup.data?.jenis_summary))
       ? [...resRup.data.jenis_summary].sort((a, b) => b.total_pagu - a.total_pagu)
       : (d.rekap_jenis_rup || []);
     cariJenisRupTbody.innerHTML = jenisRup.length ? jenisRup.map((r, i) => `
       <tr>
-        <td>${i+1}</td>
-        <td style="font-weight:600;color:#1E3A5F">${r.jenis}</td>
-        <td class="text-right mono">${fmt(r.total)}</td>
-        <td class="text-right mono" style="font-weight:600">${IDRf(r.total_pagu)}</td>
+        <td class="mono" style="color:#94A3B8">${i+1}</td>
+        <td style="font-weight:700;color:#1E3A5F">
+          <a href="#rup" class="rk-link" onclick="filterRupFromRekap({jenis:'${escJs(r.jenis)}'});return false" title="Buka menu Rencana (RUP) filter ${escJs(r.jenis)}">${r.jenis}</a>
+        </td>
+        <td class="text-right mono">
+          <a href="#rup" class="rk-link" style="font-weight:700" onclick="filterRupFromRekap({jenis:'${escJs(r.jenis)}'});return false" title="Lihat ${fmt(r.total)} paket di menu Rencana (RUP)">${fmt(r.total)}</a>
+        </td>
+        <td class="text-right mono" style="font-weight:700;color:#0F1C2E">${IDRf(r.total_pagu)}</td>
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(jenisRup.reduce((s,r)=>s+Number(r.total||0),0))}</td>
+        <td class="text-right mono"><a href="#rup" class="rk-link" onclick="filterRupFromRekap({});return false" title="Lihat semua di menu Rencana (RUP)">${fmt(jenisRup.reduce((s,r)=>s+Number(r.total||0),0))}</a></td>
         <td class="text-right mono">${IDRf(jenisRup.reduce((s,r)=>s+Number(r.total_pagu||0),0))}</td>
       </tr>` : `<tr><td colspan="4"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── b) Tabel Rincian Anggaran sesuai Jenis Pengadaan (100% sinkron Sandingan RUP) ──
+    // ── b) Tabel Rincian Anggaran sesuai Jenis Pengadaan (100% sinkron Sandingan RUP + link ke #sandingan) ──
     const jenis = d.rekap_jenis || [];
     const jTotPkt   = jenis.reduce((s,r)=>s+Number(r.jumlah_paket||0),0);
     const jTotVal   = jenis.reduce((s,r)=>s+Number(r.nilai||0),0);
@@ -6694,46 +6771,47 @@ async function loadRekap() {
     const jTotBtl   = jenis.reduce((s,r)=>s+Number(r.dibatalkan||0),0);
     const jTotSdh   = jTotSel + jTotJln;
     const jTotProg  = jTotPkt > 0 ? (jTotSdh / jTotPkt * 100) : 0;
+    const progBarColor = p => p >= 75 ? '#16A34A' : (p >= 35 ? '#2563EB' : '#D97706');
     cariJenisTbody.innerHTML = jenis.length ? jenis.map((r,i) => `
       <tr>
-        <td>${i+1}</td>
+        <td class="mono" style="color:#94A3B8">${i+1}</td>
         <td>
-          <a href="#" style="font-weight:700;color:#1E3A5F" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Klik untuk lihat daftar paket ${escJs(r.jenis_pengadaan)} di Sandingan RUP">
+          <a href="#sandingan" class="rk-link" style="font-weight:700;color:#1E3A5F" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Buka menu Sandingan RUP filter ${escJs(r.jenis_pengadaan)}">
             ${r.jenis_pengadaan}
           </a>${r.jumlah_manual > 0 ? `<span class="badge-manual" title="Termasuk ${fmt(r.jumlah_manual)} paket RUP manual, senilai ${IDRf(r.nilai_manual)}" style="margin-left:6px;font-size:10px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:4px;padding:1px 5px;cursor:help">M·${fmt(r.jumlah_manual)}</span>` : ''}
         </td>
         <td class="text-right mono">
-          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false">${fmt(r.jumlah_paket)}</a>
+          <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Lihat semua paket ${escJs(r.jenis_pengadaan)} di Sandingan RUP">${fmt(r.jumlah_paket)}</a>
           ${r.jumlah_unmatched > 0 ? `<span title="${fmt(r.jumlah_unmatched)} transaksi realisasi belum match RUP" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.jumlah_unmatched)}</span>` : ''}
         </td>
-        <td class="text-right mono" style="font-weight:600">${IDRf(r.nilai)}</td>
-        <td class="text-right mono" style="color:#15803D;font-weight:600">
-          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Selesai');return false" title="Lihat paket Selesai">${fmt(r.selesai)}</a>
+        <td class="text-right mono" style="font-weight:600;color:#0F1C2E">${IDRf(r.nilai)}</td>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Selesai');return false" title="Lihat paket Selesai di Sandingan RUP">${fmt(r.selesai)}</a>
         </td>
-        <td class="text-right mono" style="color:#B45309">
-          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Sedang Berjalan');return false" title="Lihat paket Sedang Berjalan">${fmt(r.sedang_berjalan)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Sedang Berjalan');return false" title="Lihat paket Sedang Berjalan di Sandingan RUP">${fmt(r.sedang_berjalan)}</a>
         </td>
-        <td class="text-right mono" style="color:#64748B">
-          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Lihat paket Belum Berproses">${fmt(r.belum_berproses)}</a>${r.dibatalkan > 0 ? ` <span title="${r.dibatalkan} dibatalkan" style="font-size:9.5px;color:#DC2626">(${r.dibatalkan} btl)</span>` : ''}
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Lihat paket Belum Berproses di Sandingan RUP">${fmt(r.belum_berproses)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
-        <td class="text-right" style="min-width:95px">
+        <td class="text-right" style="min-width:105px">
           <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
-            <div style="width:46px;height:6px;background:#E2E8F0;border-radius:3px;overflow:hidden">
-              <div style="width:${r.progress}%;height:100%;background:#16A34A"></div>
+            <div style="width:52px;height:7px;background:#E2E8F0;border-radius:99px;overflow:hidden">
+              <div style="width:${r.progress}%;height:100%;background:${progBarColor(r.progress)};border-radius:99px"></div>
             </div>
-            <span style="font-size:11px;color:#475569;font-weight:600">${r.progress.toFixed(1)}%</span>
+            <span style="font-size:11px;color:#334155;font-weight:700;min-width:38px;text-align:right">${r.progress.toFixed(1)}%</span>
           </div>
         </td>
         ${efiCellsHtml(r)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total (Sinkron Sandingan RUP)</td>
-        <td class="text-right mono">${fmt(jTotPkt)}</td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" onclick="gotoSandingan({});return false">${fmt(jTotPkt)}</a></td>
         <td class="text-right mono">${IDRf(jTotVal)}</td>
-        <td class="text-right mono" style="color:#15803D">${fmt(jTotSel)}</td>
-        <td class="text-right mono" style="color:#B45309">${fmt(jTotJln)}</td>
-        <td class="text-right mono" style="color:#64748B">${fmt(jTotBlm)}${jTotBtl > 0 ? ` <span style="font-size:9.5px;color:#DC2626">(${jTotBtl} btl)</span>` : ''}</td>
-        <td class="text-right" style="font-size:11px">${jTotProg.toFixed(1)}%</td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#15803D" onclick="gotoSandingan({status:'Selesai'});return false">${fmt(jTotSel)}</a></td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#B45309" onclick="gotoSandingan({status:'Sedang Berjalan'});return false">${fmt(jTotJln)}</a></td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#475569" onclick="gotoSandingan({status:'Belum Berproses'});return false">${fmt(jTotBlm)}</a>${jTotBtl > 0 ? ` <a href="#sandingan" style="font-size:10px;color:#DC2626;text-decoration:none" onclick="gotoSandingan({status:'Dibatalkan'});return false">(${jTotBtl} btl)</a>` : ''}</td>
+        <td class="text-right" style="font-size:11.5px">${jTotProg.toFixed(1)}%</td>
         ${efiCellsHtml(sumEfiRow(jenis))}
       </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
@@ -6749,26 +6827,26 @@ async function loadRekap() {
     const metode = d.rekap_metode || [];
     cariMetodeTbody.innerHTML = metode.length ? metode.map((r,i) => `
       <tr>
-        <td>${i+1}</td>
-        <td>${mbadge(r.metode_pengadaan)}</td>
+        <td class="mono" style="color:#94A3B8">${i+1}</td>
+        <td><a href="#sandingan" class="rk-link" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false">${mbadge(r.metode_pengadaan)}</a></td>
         <td class="text-right mono">
-          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
+          <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
         </td>
-        <td class="text-right mono" style="color:#64748B">
-          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>
         </td>
-        <td class="text-right mono" style="color:#B45309">
-          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sedang berjalan">${fmt(r.on_process)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sedang berjalan">${fmt(r.on_process)}</a>
         </td>
-        <td class="text-right mono" style="color:#15803D;font-weight:600">
-          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sudah selesai">${fmt(r.selesai)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sudah selesai">${fmt(r.selesai)}</a>
         </td>
         ${efiCellsHtml(r)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total (Penyedia)</td>
         <td class="text-right mono">${fmt(metode.reduce((s,r)=>s+Number(r.total||0),0))}</td>
-        <td class="text-right mono" style="color:#64748B">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono" style="color:#475569">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
         <td class="text-right mono" style="color:#B45309">${fmt(metode.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
         <td class="text-right mono" style="color:#15803D">${fmt(metode.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
         ${efiCellsHtml(sumEfiRow(metode))}
@@ -6788,31 +6866,31 @@ async function loadRekap() {
     }
     cariTransaksiTbody.innerHTML = transaksi.length ? transaksi.map((r,i) => `
       <tr>
-        <td>${i+1}</td>
-        <td>${mbadge(r.sumber_transaksi)}</td>
+        <td class="mono" style="color:#94A3B8">${i+1}</td>
+        <td><a href="#sandingan" class="rk-link" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false">${mbadge(r.sumber_transaksi)}</a></td>
         <td class="text-right mono">
-          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false" title="Klik untuk lihat semua paket sumber transaksi ${escJs(r.sumber_transaksi)}">${fmt(r.total)}</a>
+          <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false" title="Klik untuk lihat semua paket sumber transaksi ${escJs(r.sumber_transaksi)}">${fmt(r.total)}</a>
           ${r.tidak_match > 0 ? `<span title="${fmt(r.tidak_match)} dari paket ini sudah ada transaksinya tapi belum berhasil dicocokkan (match) ke RUP manapun" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.tidak_match)}</span>` : ''}
         </td>
-        <td class="text-right mono" style="color:#9A3412">
+        <td class="text-right mono">
           ${r.belum > 0
-            ? `<a href="#" style="color:inherit" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang belum berproses">${fmt(r.belum)}</a>`
-            : '—'}
+            ? `<a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang belum berproses">${fmt(r.belum)}</a>`
+            : '<span style="color:#CBD5E1">—</span>'}
         </td>
-        <td class="text-right mono" style="color:#B45309">
-          <a href="#" style="color:inherit" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sedang berjalan">${fmt(r.on_process)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sedang berjalan">${fmt(r.on_process)}</a>
         </td>
-        <td class="text-right mono" style="color:#15803D;font-weight:600">
-          <a href="#" style="color:inherit" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sudah selesai">${fmt(r.selesai)}</a>
+        <td class="text-right mono">
+          <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sudah selesai">${fmt(r.selesai)}</a>
         </td>
         <td class="text-right mono">${IDRf(r.nilai_pagu)}</td>
-        <td class="text-right mono" style="color:#15803D">${IDRf(r.nilai_kontrak)}</td>
+        <td class="text-right mono" style="color:#15803D;font-weight:600">${IDRf(r.nilai_kontrak)}</td>
         ${efiCellsHtml(r)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total</td>
         <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+Number(r.total||0),0))}</td>
-        <td class="text-right mono" style="color:#9A3412">${fmt(transaksi.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono" style="color:#475569">${fmt(transaksi.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
         <td class="text-right mono" style="color:#B45309">${fmt(transaksi.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
         <td class="text-right mono" style="color:#15803D">${fmt(transaksi.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
         <td class="text-right mono">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_pagu||0),0))}</td>
