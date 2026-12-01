@@ -365,6 +365,20 @@ tr.row-merged-alias{
   margin-top:4px;padding:4px 7px;border-radius:6px;
   background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:10px;line-height:1.45;
 }
+/* Rekap Laporan styling selaras Sandingan RUP */
+table.dt.rk-dt{font-size:12.5px}
+table.dt.rk-dt th{padding:10px 12px;font-size:10.5px}
+table.dt.rk-dt td{padding:9px 12px;border-bottom:1px solid #F1F5F9}
+table.dt.rk-dt tr.rk-total-row td{
+  background:#F1F5F9!important;font-weight:800;color:#0F1C2E;
+  border-top:2px solid #CBD5E1;border-bottom:none;padding:10px 12px;
+}
+.rk-source-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;
+}
+.rk-pill-rup{background:#DBEAFE;color:#1D4ED8;border:1px solid #BFDBFE}
+.rk-pill-sand{background:#DCFCE7;color:#15803D;border:1px solid #BBF7D0}
 .btn-edit-status{
   display:inline-flex;align-items:center;justify-content:center;
   width:22px;height:22px;margin-left:6px;border-radius:6px;border:1px solid #E2E8F0;
@@ -1232,117 +1246,137 @@ thead .col-sep-h{
   <section id="sec-rekap" class="section">
     <h1 class="page-title">Rekap Laporan Pengadaan</h1>
     <p class="page-sub">
-      Ringkasan gaya laporan bulanan — Cara Pengadaan, Jenis Pengadaan, Metode Pemilihan, paket berjalan, dan tender selesai.
+      Ringkasan laporan bulanan — data rencana murni sesuai menu <b>Rencana (RUP)</b> serta progres dan efisiensi yang sinkron dengan menu <b>Sandingan RUP</b>.
     </p>
 
-        <!-- KPI Total â€” sinkron dengan Sandingan RUP -->
-    <div class="summary-grid-3" style="margin-bottom:10px">
+    <!-- KPI Total — sinkron dengan Sandingan RUP -->
+    <div class="summary-grid-3" style="margin-bottom:12px">
       <div class="scard">
         <div class="scard-label">Total Paket RUP</div>
-        <div class="scard-value" id="rk-total-paket">-</div>
+        <div class="scard-value" id="rk-total-paket">—</div>
         <div class="scard-sub">Paket di RUP &middot; <span id="rk-unmatched-info" style="color:#B45309;font-weight:600"></span></div>
       </div>
       <div class="scard green">
         <div class="scard-label">Total Nilai Pagu RUP</div>
-        <div class="scard-value" id="rk-total-nilai">-</div>
-        <div class="scard-sub">Hanya paket RUP &mdash; konsisten Sandingan RUP</div>
+        <div class="scard-value" id="rk-total-nilai">—</div>
+        <div class="scard-sub">Sesuai menu Rencana (RUP) &amp; Sandingan RUP</div>
       </div>
       <div class="scard yellow">
         <div class="scard-label">Tender Selesai</div>
-        <div class="scard-value" id="rk-tender-selesai">-</div>
+        <div class="scard-value" id="rk-tender-selesai">—</div>
         <div class="scard-sub">Jumlah paket tender rampung</div>
       </div>
     </div>
     <!-- KPI Baris 2: Status & Efisiensi -->
-    <div class="summary-grid-3" style="margin-bottom:16px">
-      <div class="scard" style="border-left:4px solid #16A34A">
+    <div class="summary-grid-3" style="margin-bottom:18px">
+      <div class="scard green">
         <div class="scard-label">Sudah Dilaksanakan</div>
-        <div class="scard-value" id="rk-kpi-selesai" style="color:#15803D">-</div>
-        <div class="scard-sub" id="rk-kpi-status-sub">paket &middot; - Sedang Berjalan &middot; - Belum</div>
+        <div class="scard-value" id="rk-kpi-selesai" style="color:#15803D">—</div>
+        <div class="scard-sub" id="rk-kpi-status-sub">— Sedang Berjalan &middot; — Belum Berproses</div>
       </div>
-      <div class="scard" style="border-left:4px solid #2563EB">
+      <div class="scard">
         <div class="scard-label">Efisiensi (Selesai)</div>
-        <div class="scard-value" id="rk-kpi-efisiensi" style="color:#1D4ED8">-</div>
-        <div class="scard-sub" id="rk-kpi-efisiensi-sub">- % dari pagu paket selesai yg match RUP</div>
+        <div class="scard-value" id="rk-kpi-efisiensi" style="color:#1D4ED8">—</div>
+        <div class="scard-sub" id="rk-kpi-efisiensi-sub">— % dari pagu paket selesai</div>
       </div>
-      <div class="scard" style="border-left:4px solid #F59E0B">
+      <div class="scard purple">
         <div class="scard-label">Nilai Kontrak (Selesai)</div>
-        <div class="scard-value" id="rk-kpi-kontrak">-</div>
+        <div class="scard-value" id="rk-kpi-kontrak">—</div>
         <div class="scard-sub">Total realisasi kontrak paket selesai</div>
       </div>
     </div>
-    <!-- a) Rekap Cara Pengadaan -->
-    <div class="group-title">Jumlah Total Pengadaan Barang/Jasa sesuai RUP</div>
+
+    <!-- a & b.0) Data RUP murni berdampingan (sinkron menu Rencana RUP) -->
+    <div class="group-title">Jumlah Total Pengadaan Barang/Jasa Sesuai RUP</div>
+    <div class="grid-2-resp">
+      <div class="tbl-wrap">
+        <div class="tbl-topbar">
+          <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Cara Pengadaan</span>
+          <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="dt rk-dt">
+            <thead><tr><th style="width:42px">No</th><th>Cara Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th></tr></thead>
+            <tbody id="rk-cara-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
+          </table>
+        </div>
+        <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
+          Dihitung langsung dari data <b>Rencana (RUP)</b> (hanya paket RUP, tidak termasuk realisasi belum match).
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-topbar">
+          <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Jenis Pengadaan</span>
+          <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+        </div>
+        <div class="tbl-scroll">
+          <table class="dt rk-dt">
+            <thead><tr><th style="width:42px">No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th></tr></thead>
+            <tbody id="rk-jenis-rup-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
+          </table>
+        </div>
+        <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
+          Dihitung langsung dari data <b>Rencana (RUP)</b>, sebelum disandingkan dengan transaksi Realisasi.
+        </div>
+      </div>
+    </div>
+
+    <!-- b) Rincian Anggaran sesuai Jenis Pengadaan (sinkron Sandingan RUP) -->
+    <div class="group-title">Rincian Progres &amp; Efisiensi (Sesuai Sandingan RUP)</div>
     <div class="tbl-wrap">
-      <div class="tbl-topbar"><span class="tbl-topbar-info">Rincian per Cara Pengadaan</span></div>
-      <div class="tbl-scroll">
-        <table class="tbl">
-          <thead><tr><th>No</th><th>Cara Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th></tr></thead>
-          <tbody id="rk-cara-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
-        </table>
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian Anggaran sesuai Jenis Pengadaan</span>
+        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
       </div>
-    </div>
-
-    <!-- b.0) Rincian per Jenis Pengadaan — pivot langsung dari Rencana RUP -->
-    <div class="tbl-wrap" style="margin-top:14px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info">Rincian per Jenis Pengadaan (Sumber: Rencana RUP)</span></div>
       <div class="tbl-scroll">
-        <table class="tbl">
-          <thead><tr><th>No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp.)</th></tr></thead>
-          <tbody id="rk-jenis-rup-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
-        </table>
-      </div>
-      <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Dihitung langsung dari data <b>Rencana RUP</b> (menu "Rencana (RUP)"), belum disandingkan ke Realisasi — angkanya bisa berbeda dari tabel "Rincian Anggaran sesuai Jenis Pengadaan" di bawah, yang sudah melalui proses sandingan/pencocokan ke Realisasi.
-      </div>
-    </div>
-
-    <!-- b) Rincian per Jenis Pengadaan -->
-    <div class="tbl-wrap" style="margin-top:14px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info">Rincian Anggaran sesuai Jenis Pengadaan</span></div>
-      <div class="tbl-scroll">
-        <table class="tbl">
+        <table class="dt rk-dt">
           <thead><tr>
-            <th>No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th>
-            <th class="text-right">✅ Sudah Berproses</th><th class="text-right">⏳ Belum Berproses</th><th class="text-right">Progress</th>
+            <th style="width:40px">No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th>
+            <th class="text-right">✅ Selesai</th><th class="text-right">🔄 Berjalan</th><th class="text-right">⏳ Belum</th><th class="text-right">Progress</th>
             <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
           </tr></thead>
-          <tbody id="rk-jenis-tbody"><tr><td colspan="9"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
+          <tbody id="rk-jenis-tbody"><tr><td colspan="10"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
       <div id="rk-jenis-manual-note" style="display:none;padding:8px 14px;font-size:12px;color:#64748B;border-top:1px solid #E2E8F0;background:#FAFBFC"></div>
       <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Kolom <b>Efisiensi</b> hanya dihitung dari paket berstatus <b>Selesai</b> yang sudah match ke RUP (pagu diketahui) — sama basis dengan kartu "Efisiensi (Selesai)" di menu Sandingan RUP.
+        Seluruh angka jumlah paket (termasuk badge <b>⚠</b> realisasi belum match RUP), status (<b>Selesai</b>, <b>Berjalan</b>, <b>Belum</b>), dan <b>Efisiensi</b> dihitung pada basis yang sama persis dengan menu <b>Sandingan RUP</b>.
       </div>
     </div>
 
     <!-- c) Rincian per Metode Pemilihan -->
-    <div class="tbl-wrap" style="margin-top:14px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info">Rincian sesuai Metode Pemilihan</span></div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian sesuai Metode Pemilihan</span>
+        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+      </div>
       <div class="tbl-scroll">
-        <table class="tbl">
-          <thead><tr><th>No</th><th>Metode Pemilihan</th><th class="text-right">Total</th><th class="text-right">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
+        <table class="dt rk-dt">
+          <thead><tr><th style="width:40px">No</th><th>Metode Pemilihan</th><th class="text-right">Total</th><th class="text-right">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
             <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th></tr></thead>
           <tbody id="rk-metode-tbody"><tr><td colspan="8"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
       <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Berdasarkan metode pengadaan yang <b>direncanakan di RUP</b>. Bisa berbeda dari kanal realisasi aktual (lihat tabel "Daftar Paket Tender Selesai" di bawah, yang memakai sumber transaksi realisasi).
-        Kolom <b>Efisiensi</b> hanya dari paket <b>Selesai</b> yang pagunya diketahui (match ke RUP) — konsisten dengan menu Analisis.
+        Berdasarkan metode pengadaan yang <b>direncanakan di RUP</b> (khusus Cara Pengadaan Penyedia). Efisiensi dihitung dari paket <b>Selesai</b> yang pagunya diketahui, konsisten dengan menu Sandingan RUP.
       </div>
     </div>
 
     <!-- c.1) Rincian per Sumber Transaksi -->
-    <div class="tbl-wrap" style="margin-top:14px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info">Rincian Berdasarkan Sumber Transaksi</span></div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian Berdasarkan Sumber Transaksi</span>
+        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+      </div>
       <div id="rk-transaksi-belum-note" style="display:none;padding:10px 14px;font-size:12px;color:#9A3412;background:#FFF7ED;border-bottom:1px solid #FED7AA">
         ⏳ <a href="#" id="rk-transaksi-belum-jml" style="color:inherit;font-weight:700" onclick="filterSandByTransaksi('','Belum Berproses');return false" title="Klik untuk lihat semua paket yang belum berproses">0</a>
         paket <b>belum ada transaksi/realisasi</b> sama sekali (pagu <span id="rk-transaksi-belum-pagu">Rp 0</span>) — belum tercatat di kanal manapun (di luar paket rencana Tender/Seleksi, yang sudah digabung ke baris "Tender" di bawah sebagai kolom Belum).
       </div>
       <div class="tbl-scroll">
-        <table class="tbl">
+        <table class="dt rk-dt">
           <thead><tr>
-            <th>No</th><th>Sumber Transaksi</th><th class="text-right">Jumlah Paket</th>
+            <th style="width:40px">No</th><th>Sumber Transaksi</th><th class="text-right">Jumlah Paket</th>
             <th class="text-right">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
             <th class="text-right">Pagu RUP (Rp)</th><th class="text-right">Nilai Kontrak (Rp)</th>
             <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
@@ -1351,16 +1385,15 @@ thead .col-sep-h{
         </table>
       </div>
       <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Berdasarkan kanal <b>realisasi aktual</b> (SPSE/sumber transaksi). Kolom <b>Belum</b> pada baris "Tender" mencakup paket yang direncanakan di RUP dengan metode Tender atau Seleksi tapi belum direalisasikan — paket belum-berproses lainnya (di luar Tender/Seleksi) lihat catatan di atas tabel.
-        Badge <b>⚠ angka</b> di kolom Jumlah Paket = paket yang sudah ada transaksinya tapi belum berhasil dicocokkan (match) ke RUP manapun; tetap dihitung di sini (supaya jumlahnya konsisten dengan menu Realisasi) tapi pagunya tidak diketahui sehingga tidak ikut dihitung ke Efisiensi. Detail baris ditandai sama di tabel Sandingan RUP.
-        Kolom <b>Pagu RUP</b>/<b>Nilai Kontrak</b> di atas mencakup semua status; kolom <b>Efisiensi</b> di paling kanan HANYA dari paket <b>Selesai</b> yang pagunya diketahui.
+        Berdasarkan kanal <b>realisasi aktual</b> (SPSE/sumber transaksi). Kolom <b>Belum</b> pada baris "Tender" mencakup paket rencana Tender/Seleksi yang belum terealisasi.
+        Badge <b>⚠</b> = transaksi yang belum match ke RUP (tetap dihitung agar konsisten dengan Sandingan &amp; Realisasi). Kolom <b>Efisiensi</b> hanya dari paket <b>Selesai</b> yang pagunya diketahui.
       </div>
     </div>
 
     <!-- Grafik -->
-    <div class="group-title">Grafik</div>
+    <div class="group-title">Grafik Ringkasan</div>
     <div class="chart-grid-2">
-      <div class="chart-card"><div class="chart-title">Nilai Pagu per Cara Pengadaan</div><div style="height:220px"><canvas id="c-rk-cara"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Nilai Pagu per Cara Pengadaan (RUP)</div><div style="height:220px"><canvas id="c-rk-cara"></canvas></div></div>
       <div class="chart-card"><div class="chart-title">Status Paket per Metode Pemilihan (Rencana RUP)</div><div style="height:220px"><canvas id="c-rk-metode"></canvas></div></div>
     </div>
 
@@ -1373,10 +1406,10 @@ thead .col-sep-h{
     <!-- d) Paket sedang berjalan (non-tender) -->
     <div class="group-title">Paket Sedang Berjalan (Non-Tender / Transaksional)</div>
     <div class="tbl-wrap">
-      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-berjalan-info">Progres Realisasi Pengadaan Langsung/Non-Tender</span></div>
+      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-berjalan-info" style="font-weight:700;color:#1E3A5F">Progres Realisasi Pengadaan Langsung/Non-Tender</span></div>
       <div class="tbl-scroll">
-        <table class="tbl">
-          <thead><tr><th>No</th><th>OPD</th><th>Paket Pekerjaan</th><th>Metode</th><th>Proses/Tahap</th></tr></thead>
+        <table class="dt rk-dt">
+          <thead><tr><th style="width:42px">No</th><th>OPD</th><th>Paket Pekerjaan</th><th>Metode</th><th>Proses/Tahap</th></tr></thead>
           <tbody id="rk-berjalan-tbody"><tr><td colspan="5"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
@@ -1388,10 +1421,10 @@ thead .col-sep-h{
       Basis: <b>Sumber Transaksi = Tender</b> pada data realisasi — konsisten dengan menu Sandingan RUP saat difilter Sumber Transaksi "Tender".
     </p>
     <div class="tbl-wrap" style="margin-bottom:24px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-tender-info">Daftar paket tender selesai</span></div>
+      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-tender-info" style="font-weight:700;color:#1E3A5F">Daftar paket tender selesai</span></div>
       <div class="tbl-scroll">
-        <table class="tbl">
-          <thead><tr><th>No</th><th>OPD</th><th>Nama Paket</th><th class="text-right">Pagu RUP</th><th class="text-right">Realisasi</th><th class="text-right">Efisiensi</th><th>Pemenang</th></tr></thead>
+        <table class="dt rk-dt">
+          <thead><tr><th style="width:42px">No</th><th>OPD</th><th>Nama Paket</th><th class="text-right">Pagu RUP</th><th class="text-right">Realisasi</th><th class="text-right">Efisiensi</th><th>Pemenang</th></tr></thead>
           <tbody id="rk-tender-tbody"><tr><td colspan="7"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
@@ -6567,59 +6600,60 @@ async function loadRekap() {
   const tenderTbody     = document.getElementById('rk-tender-tbody');
 
   try {
-    const [res, resEfi, resRup] = await Promise.all([
+    const [res, resRup] = await Promise.all([
       api({ action: 'laporanRekap', tahun, periode: bulan ? tahun + '-' + bulan : undefined }),
-      // Data efisiensi (paket Selesai, exclude-aware) per Jenis/Metode/Sumber
-      // Transaksi — sumber sama dengan tabel breakdown di menu Analisis, cuma
-      // di sini digabung sbg kolom tambahan ke tabel yang sudah ada.
-      api({ action: 'listEfisiensi', tahun, periode: bulan ? tahun + '-' + bulan : undefined }),
-      // Pivot mentah per Jenis Pengadaan langsung dari data Rencana RUP
-      // (jenis_summary sudah dihitung di handleListRUP, sebelum paginasi/
-      // sebelum disandingkan ke Realisasi) — per_page:1 karena baris
-      // `items`-nya tidak dipakai di sini, cuma jenis_summary.
       api({ action: 'listRUP', tahun, periode: bulan ? tahun + '-' + bulan : undefined, page: 1, per_page: 1 }),
     ]);
     if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat rekap laporan.');
     const d = res.data || {};
-    // Kalau panggilan efisiensi gagal, jangan sampai gagalkan seluruh halaman
-    // Rekap — cukup kolom Efisiensi-nya kosong.
-    const efiD = (resEfi && resEfi.status === 'success') ? (resEfi.data || {}) : {};
-    const efiByJenis     = {}; (efiD.by_jenis_selesai            || []).forEach(r => efiByJenis[r.label]     = r);
-    const efiByMetode    = {}; (efiD.by_metode_selesai           || []).forEach(r => efiByMetode[r.label]    = r);
-    const efiByTransaksi = {}; (efiD.by_sumber_transaksi_selesai || []).forEach(r => efiByTransaksi[r.label] = r);
-    // Sel Efisiensi bersama, dipakai di 3 tabel Rekap di bawah.
     const efiCellsHtml = m => {
       if (!m || !m.ada_data_efisiensi) {
-        return `<td class="text-right mono" style="color:#94A3B8;font-style:italic;font-size:11px" title="Belum ada paket Selesai di kelompok ini yang pagunya diketahui (match RUP)">—</td><td class="text-center" style="color:#94A3B8;font-size:11px">—</td>`;
+        return `<td class="text-right mono" style="color:#94A3B8;font-style:italic;font-size:11px" title="Belum ada paket Selesai di kelompok ini yang pagunya diketahui">—</td><td class="text-center" style="color:#94A3B8;font-size:11px">—</td>`;
       }
-      const color = m.efisiensi < 0 ? '#DC2626' : '#16A34A';
-      return `<td class="text-right mono" style="font-weight:700;color:${color}">${IDRf(m.efisiensi)}</td><td class="text-center mono" style="font-weight:700;color:${color}">${m.persen_efisiensi.toFixed(2)}%</td>`;
+      const val = Number(m.efisiensi_selesai ?? m.efisiensi ?? 0);
+      const pctVal = Number(m.persen_efisiensi_selesai ?? m.persen_efisiensi ?? 0);
+      const color = val < 0 ? '#DC2626' : '#16A34A';
+      return `<td class="text-right mono" style="font-weight:700;color:${color}">${IDRf(val)}</td><td class="text-center mono" style="font-weight:700;color:${color}">${pctVal.toFixed(2)}%</td>`;
+    };
+    const sumEfiRow = rowsArr => {
+      const pagu = rowsArr.reduce((s, r) => s + Number(r.pagu_selesai || 0), 0);
+      const kon  = rowsArr.reduce((s, r) => s + Number(r.kontrak_selesai || 0), 0);
+      const ada  = rowsArr.some(r => r.ada_data_efisiensi);
+      return {
+        ada_data_efisiensi: ada,
+        efisiensi_selesai: pagu - kon,
+        persen_efisiensi_selesai: pagu > 0 ? Math.round((pagu - kon) / pagu * 10000) / 100 : 0,
+      };
     };
 
-        // \u2500\u2500 KPI (sinkron Sandingan RUP) \u2500\u2500
+    // ── KPI (100% sinkron Sandingan RUP & Menu RUP) ──
     document.getElementById('rk-total-paket').textContent = fmt(d.total_paket_rup || d.total_paket || 0);
     document.getElementById('rk-total-nilai').textContent = IDR(d.total_nilai || 0);
     document.getElementById('rk-tender-selesai').textContent = fmt((d.tender_selesai||[]).length);
-    // Info orphan (unmatched)
     const unEl = document.getElementById('rk-unmatched-info');
     if (unEl && d.total_paket_unmatched > 0) unEl.textContent = '+ '+fmt(d.total_paket_unmatched)+' belum match RUP';
     else if (unEl) unEl.textContent = '';
-    // KPI baris 2: Status & Efisiensi
+
     const rkSelesai = document.getElementById('rk-kpi-selesai');
     const rkStatusSub = document.getElementById('rk-kpi-status-sub');
     const rkEfi = document.getElementById('rk-kpi-efisiensi');
     const rkEfiSub = document.getElementById('rk-kpi-efisiensi-sub');
     const rkKontrak = document.getElementById('rk-kpi-kontrak');
     if (rkSelesai) rkSelesai.textContent = fmt(d.jumlah_selesai || 0) + ' paket';
-    if (rkStatusSub) rkStatusSub.textContent = fmt(d.jumlah_berjalan||0)+' Sedang Berjalan \u00b7 '+fmt(d.jumlah_belum||0)+' Belum Berproses';
+    if (rkStatusSub) {
+      const batalPart = (d.jumlah_dibatalkan || 0) > 0 ? ' \u00b7 ' + fmt(d.jumlah_dibatalkan) + ' Dibatalkan' : '';
+      rkStatusSub.textContent = fmt(d.jumlah_berjalan||0)+' Sedang Berjalan \u00b7 '+fmt(d.jumlah_belum||0)+' Belum Berproses' + batalPart;
+    }
     const efiRp = d.efisiensi_selesai || 0;
     const efiPct = (d.persen_efisiensi_selesai || 0);
     if (rkEfi) { rkEfi.textContent = IDRf(efiRp); rkEfi.style.color = efiRp < 0 ? '#DC2626' : '#1D4ED8'; }
-    if (rkEfiSub) rkEfiSub.textContent = efiPct.toFixed(2) + '% dari pagu paket selesai yg match RUP';
+    if (rkEfiSub) rkEfiSub.textContent = efiPct.toFixed(2) + '% dari pagu paket selesai';
     if (rkKontrak) rkKontrak.textContent = IDR(d.kontrak_selesai || 0);
 
-    // ── a) Tabel Cara Pengadaan ──
-    const cara = d.rekap_cara || [];
+    // ── a) Tabel Cara Pengadaan (sinkron menu Rencana RUP) ──
+    const cara = (resRup && resRup.status === 'success' && Array.isArray(resRup.data?.cara_summary))
+      ? resRup.data.cara_summary.map(r => ({ cara_pengadaan: r.cara_pengadaan, jumlah_paket: r.total, nilai: r.total_pagu }))
+      : (d.rekap_cara || []);
     cariCaraTbody.innerHTML = cara.length ? cara.map((r,i) => `
       <tr>
         <td>${i+1}</td>
@@ -6627,16 +6661,16 @@ async function loadRekap() {
         <td class="text-right mono">${fmt(r.jumlah_paket)}</td>
         <td class="text-right mono" style="font-weight:600">${IDRf(r.nilai)}</td>
       </tr>`).join('') + `
-      <tr style="font-weight:700;background:#F8FAFC">
+      <tr class="rk-total-row">
         <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(cara.reduce((s,r)=>s+r.jumlah_paket,0))}</td>
-        <td class="text-right mono">${IDRf(cara.reduce((s,r)=>s+r.nilai,0))}</td>
+        <td class="text-right mono">${fmt(cara.reduce((s,r)=>s+Number(r.jumlah_paket||0),0))}</td>
+        <td class="text-right mono">${IDRf(cara.reduce((s,r)=>s+Number(r.nilai||0),0))}</td>
       </tr>` : `<tr><td colspan="4"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── b.0) Tabel Jenis Pengadaan — pivot mentah dari Rencana RUP ──
-    const jenisRup = (resRup && resRup.status === 'success')
-      ? [...(resRup.data?.jenis_summary || [])].sort((a, b) => b.total_pagu - a.total_pagu)
-      : [];
+    // ── b.0) Tabel Jenis Pengadaan (sinkron menu Rencana RUP) ──
+    const jenisRup = (resRup && resRup.status === 'success' && Array.isArray(resRup.data?.jenis_summary))
+      ? [...resRup.data.jenis_summary].sort((a, b) => b.total_pagu - a.total_pagu)
+      : (d.rekap_jenis_rup || []);
     cariJenisRupTbody.innerHTML = jenisRup.length ? jenisRup.map((r, i) => `
       <tr>
         <td>${i+1}</td>
@@ -6644,57 +6678,69 @@ async function loadRekap() {
         <td class="text-right mono">${fmt(r.total)}</td>
         <td class="text-right mono" style="font-weight:600">${IDRf(r.total_pagu)}</td>
       </tr>`).join('') + `
-      <tr style="font-weight:700;background:#F8FAFC">
+      <tr class="rk-total-row">
         <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(jenisRup.reduce((s,r)=>s+r.total,0))}</td>
-        <td class="text-right mono">${IDRf(jenisRup.reduce((s,r)=>s+r.total_pagu,0))}</td>
+        <td class="text-right mono">${fmt(jenisRup.reduce((s,r)=>s+Number(r.total||0),0))}</td>
+        <td class="text-right mono">${IDRf(jenisRup.reduce((s,r)=>s+Number(r.total_pagu||0),0))}</td>
       </tr>` : `<tr><td colspan="4"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── b) Tabel Jenis Pengadaan ──
+    // ── b) Tabel Rincian Anggaran sesuai Jenis Pengadaan (100% sinkron Sandingan RUP) ──
     const jenis = d.rekap_jenis || [];
+    const jTotPkt   = jenis.reduce((s,r)=>s+Number(r.jumlah_paket||0),0);
+    const jTotVal   = jenis.reduce((s,r)=>s+Number(r.nilai||0),0);
+    const jTotSel   = jenis.reduce((s,r)=>s+Number(r.selesai||0),0);
+    const jTotJln   = jenis.reduce((s,r)=>s+Number(r.sedang_berjalan||0),0);
+    const jTotBlm   = jenis.reduce((s,r)=>s+Number(r.belum_berproses||0),0);
+    const jTotBtl   = jenis.reduce((s,r)=>s+Number(r.dibatalkan||0),0);
+    const jTotSdh   = jTotSel + jTotJln;
+    const jTotProg  = jTotPkt > 0 ? (jTotSdh / jTotPkt * 100) : 0;
     cariJenisTbody.innerHTML = jenis.length ? jenis.map((r,i) => `
       <tr>
         <td>${i+1}</td>
         <td>
-          <a href="#" style="font-weight:600;color:#1E3A5F" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Klik untuk lihat daftar paket ${escJs(r.jenis_pengadaan)}">
+          <a href="#" style="font-weight:700;color:#1E3A5F" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Klik untuk lihat daftar paket ${escJs(r.jenis_pengadaan)} di Sandingan RUP">
             ${r.jenis_pengadaan}
-          </a>${r.jumlah_manual > 0 ? `<span class="badge-manual" title="Termasuk ${fmt(r.jumlah_manual)} paket RUP manual (di luar CSV resmi SIRUP), senilai ${IDRf(r.nilai_manual)}" style="margin-left:6px;font-size:10px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:4px;padding:1px 5px;cursor:help">M·${fmt(r.jumlah_manual)}</span>` : ''}
+          </a>${r.jumlah_manual > 0 ? `<span class="badge-manual" title="Termasuk ${fmt(r.jumlah_manual)} paket RUP manual, senilai ${IDRf(r.nilai_manual)}" style="margin-left:6px;font-size:10px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:4px;padding:1px 5px;cursor:help">M·${fmt(r.jumlah_manual)}</span>` : ''}
         </td>
-        <td class="text-right mono">${fmt(r.jumlah_paket)}</td>
+        <td class="text-right mono">
+          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false">${fmt(r.jumlah_paket)}</a>
+          ${r.jumlah_unmatched > 0 ? `<span title="${fmt(r.jumlah_unmatched)} transaksi realisasi belum match RUP" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.jumlah_unmatched)}</span>` : ''}
+        </td>
         <td class="text-right mono" style="font-weight:600">${IDRf(r.nilai)}</td>
-        <td class="text-right mono" style="color:#16A34A">
-          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}');return false" title="Klik untuk lihat paket yang sudah berproses">${fmt(r.sudah_berproses)}</a>
+        <td class="text-right mono" style="color:#15803D;font-weight:600">
+          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Selesai');return false" title="Lihat paket Selesai">${fmt(r.selesai)}</a>
         </td>
         <td class="text-right mono" style="color:#B45309">
-          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket yang belum berproses">${fmt(r.belum_berproses)}</a>
+          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Sedang Berjalan');return false" title="Lihat paket Sedang Berjalan">${fmt(r.sedang_berjalan)}</a>
         </td>
-        <td class="text-right" style="min-width:90px">
+        <td class="text-right mono" style="color:#64748B">
+          <a href="#" style="color:inherit" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Lihat paket Belum Berproses">${fmt(r.belum_berproses)}</a>${r.dibatalkan > 0 ? ` <span title="${r.dibatalkan} dibatalkan" style="font-size:9.5px;color:#DC2626">(${r.dibatalkan} btl)</span>` : ''}
+        </td>
+        <td class="text-right" style="min-width:95px">
           <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
             <div style="width:46px;height:6px;background:#E2E8F0;border-radius:3px;overflow:hidden">
               <div style="width:${r.progress}%;height:100%;background:#16A34A"></div>
             </div>
-            <span style="font-size:11px;color:#475569">${r.progress.toFixed(1)}%</span>
+            <span style="font-size:11px;color:#475569;font-weight:600">${r.progress.toFixed(1)}%</span>
           </div>
         </td>
-        ${efiCellsHtml(efiByJenis[r.jenis_pengadaan])}
+        ${efiCellsHtml(r)}
       </tr>`).join('') + `
-      <tr style="font-weight:700;background:#F8FAFC">
-        <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(jenis.reduce((s,r)=>s+r.jumlah_paket,0))}</td>
-        <td class="text-right mono">${IDRf(jenis.reduce((s,r)=>s+r.nilai,0))}</td>
-        <td class="text-right mono">${fmt(jenis.reduce((s,r)=>s+r.sudah_berproses,0))}</td>
-        <td class="text-right mono">${fmt(jenis.reduce((s,r)=>s+r.belum_berproses,0))}</td>
-        <td></td>
-        <td colspan="2"></td>
-      </tr>` : `<tr><td colspan="9"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
+      <tr class="rk-total-row">
+        <td colspan="2">Total (Sinkron Sandingan RUP)</td>
+        <td class="text-right mono">${fmt(jTotPkt)}</td>
+        <td class="text-right mono">${IDRf(jTotVal)}</td>
+        <td class="text-right mono" style="color:#15803D">${fmt(jTotSel)}</td>
+        <td class="text-right mono" style="color:#B45309">${fmt(jTotJln)}</td>
+        <td class="text-right mono" style="color:#64748B">${fmt(jTotBlm)}${jTotBtl > 0 ? ` <span style="font-size:9.5px;color:#DC2626">(${jTotBtl} btl)</span>` : ''}</td>
+        <td class="text-right" style="font-size:11px">${jTotProg.toFixed(1)}%</td>
+        ${efiCellsHtml(sumEfiRow(jenis))}
+      </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── b.1) Footnote transparansi RUP manual (biar jelas kalau
-    //         dibandingkan manual ke pivot Google Sheets, yang cuma baca
-    //         sheet RUP resmi tanpa _RUP_MANUAL) ──
     const noteEl = document.getElementById('rk-jenis-manual-note');
     if (d.total_manual > 0) {
       noteEl.style.display = 'block';
-      noteEl.innerHTML = `<b>ℹ️ M</b> = termasuk <b>${fmt(d.total_manual)} paket RUP manual</b> senilai <b>${IDRf(d.total_nilai_manual)}</b> (kode_rup ditambahkan lewat sheet <code>_RUP_MANUAL</code> untuk paket yang realisasinya sudah ada tapi belum tercatat resmi di SIRUP). Angka ini tidak akan muncul kalau dibandingkan ke pivot table Google Sheets yang membaca sheet RUP resmi saja.`;
+      noteEl.innerHTML = `<b>ℹ️ M</b> = termasuk <b>${fmt(d.total_manual)} paket RUP manual</b> senilai <b>${IDRf(d.total_nilai_manual)}</b>.`;
     } else {
       noteEl.style.display = 'none';
     }
@@ -6706,10 +6752,10 @@ async function loadRekap() {
         <td>${i+1}</td>
         <td>${mbadge(r.metode_pengadaan)}</td>
         <td class="text-right mono">
-          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
+          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
         </td>
-        <td class="text-right mono" style="color:#94A3B8">
-          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses/belum dilaksanakan">${fmt(r.belum)}</a>
+        <td class="text-right mono" style="color:#64748B">
+          <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>
         </td>
         <td class="text-right mono" style="color:#B45309">
           <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sedang berjalan">${fmt(r.on_process)}</a>
@@ -6717,16 +6763,18 @@ async function loadRekap() {
         <td class="text-right mono" style="color:#15803D;font-weight:600">
           <a href="#" style="color:inherit" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sudah selesai">${fmt(r.selesai)}</a>
         </td>
-        ${efiCellsHtml(efiByMetode[r.metode_pengadaan])}
-      </tr>`).join('') : `<tr><td colspan="8"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
+        ${efiCellsHtml(r)}
+      </tr>`).join('') + `
+      <tr class="rk-total-row">
+        <td colspan="2">Total (Penyedia)</td>
+        <td class="text-right mono">${fmt(metode.reduce((s,r)=>s+Number(r.total||0),0))}</td>
+        <td class="text-right mono" style="color:#64748B">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono" style="color:#B45309">${fmt(metode.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
+        <td class="text-right mono" style="color:#15803D">${fmt(metode.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
+        ${efiCellsHtml(sumEfiRow(metode))}
+      </tr>` : `<tr><td colspan="8"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
-    // ── c.1) Tabel Sumber Transaksi (kanal realisasi aktual) ──
-    // "Belum Ada Transaksi" (paket yg sama sekali belum berproses & rencana
-    // metodenya bukan Tender/Seleksi) ditampilkan terpisah sebagai catatan,
-    // bukan baris tabel, karena On Process/Selesai/Nilai Kontrak-nya selalu
-    // 0. Paket rencana Tender/Seleksi yang belum berproses TIDAK masuk
-    // bucket ini — backend menggabungkannya ke baris "Tender" di bawah
-    // (kolom Belum), karena tetap relevan disebut "belum dilaksanakan tender".
+    // ── c.1) Tabel Sumber Transaksi ──
     const transaksiAll = d.rekap_transaksi || [];
     const belumEntry = transaksiAll.find(r => r.sumber_transaksi === 'Belum Ada Transaksi');
     const transaksi = transaksiAll.filter(r => r.sumber_transaksi !== 'Belum Ada Transaksi');
@@ -6743,8 +6791,8 @@ async function loadRekap() {
         <td>${i+1}</td>
         <td>${mbadge(r.sumber_transaksi)}</td>
         <td class="text-right mono">
-          <a href="#" style="color:inherit" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false" title="Klik untuk lihat semua paket sumber transaksi ${escJs(r.sumber_transaksi)}">${fmt(r.total)}</a>
-          ${r.tidak_match > 0 ? `<span title="${fmt(r.tidak_match)} dari paket ini sudah ada transaksinya tapi belum berhasil dicocokkan (match) ke RUP manapun — tetap terhitung di sini, ditandai ⚠ di tabel Sandingan RUP" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.tidak_match)}</span>` : ''}
+          <a href="#" style="color:inherit;font-weight:600" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false" title="Klik untuk lihat semua paket sumber transaksi ${escJs(r.sumber_transaksi)}">${fmt(r.total)}</a>
+          ${r.tidak_match > 0 ? `<span title="${fmt(r.tidak_match)} dari paket ini sudah ada transaksinya tapi belum berhasil dicocokkan (match) ke RUP manapun" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.tidak_match)}</span>` : ''}
         </td>
         <td class="text-right mono" style="color:#9A3412">
           ${r.belum > 0
@@ -6759,17 +6807,17 @@ async function loadRekap() {
         </td>
         <td class="text-right mono">${IDRf(r.nilai_pagu)}</td>
         <td class="text-right mono" style="color:#15803D">${IDRf(r.nilai_kontrak)}</td>
-        ${efiCellsHtml(efiByTransaksi[r.sumber_transaksi])}
+        ${efiCellsHtml(r)}
       </tr>`).join('') + `
-      <tr style="font-weight:700;background:#F8FAFC">
+      <tr class="rk-total-row">
         <td colspan="2">Total</td>
-        <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+r.total,0))}</td>
-        <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+r.belum,0))}</td>
-        <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+r.on_process,0))}</td>
-        <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+r.selesai,0))}</td>
-        <td class="text-right mono">${IDRf(transaksi.reduce((s,r)=>s+r.nilai_pagu,0))}</td>
-        <td class="text-right mono">${IDRf(transaksi.reduce((s,r)=>s+r.nilai_kontrak,0))}</td>
-        <td colspan="2"></td>
+        <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+Number(r.total||0),0))}</td>
+        <td class="text-right mono" style="color:#9A3412">${fmt(transaksi.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono" style="color:#B45309">${fmt(transaksi.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
+        <td class="text-right mono" style="color:#15803D">${fmt(transaksi.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
+        <td class="text-right mono">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_pagu||0),0))}</td>
+        <td class="text-right mono" style="color:#15803D">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_kontrak||0),0))}</td>
+        ${efiCellsHtml(sumEfiRow(transaksi))}
       </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
     // ── d) Tabel paket sedang berjalan (non-tender) ──
