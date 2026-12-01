@@ -156,16 +156,17 @@ export class SandinganService {
       else list.push({ kode_paket: c.kode_paket, nama_penyedia: c.nama_penyedia, nilai_kontrak: c.nilai_kontrak, status_realisasi: c.status_realisasi, periode: c.periode ?? null, kode_satker: c.kode_satker, nama_satker: c.nama_satker });
     }
     const c0 = claims[0];
+    const allSelesaiManual = st.every(s => s === "Selesai") && claims.every(c => c.is_manual_pagu);
     return {
       kode_paket: claims.map(c => c.kode_paket).join(";"),
       nama_paket_realisasi: c0.nama_paket_realisasi, metode_pengadaan: c0.metode_pengadaan,
       jenis_pengadaan: c0.jenis_pengadaan, sumber_transaksi: c0.sumber_transaksi,
       nama_penyedia: [...new Set(claims.map(c => c.nama_penyedia).filter(Boolean))].join(", "),
-      pagu: Number(rup.pagu),
+      pagu: allSelesaiManual ? claims.reduce((s, c) => s + (c._isPrimaryRup ? Number(c.pagu) : 0), 0) : Number(rup.pagu),
       nilai_kontrak: claims.reduce((s, c) => s + (c._isPrimaryRup ? Number(c.nilai_kontrak) : 0), 0),
       status_realisasi: st.every(s => s === "Selesai") ? "Selesai" : st.every(s => s === "Sedang Berjalan") ? "Sedang Berjalan" : "Campuran",
       excluded_dari_efisiensi: claims.every(c => c.excluded_dari_efisiensi),
-      is_manual_pagu: claims.some(c => c.is_manual_pagu),
+      is_manual_pagu: allSelesaiManual,
       realisasi_list: list, periode: c0.periode ?? null,
       status_dipertahankan: claims.map(c => c.status_dipertahankan).filter(Boolean)[0] ?? null,
       _isPrimaryRup: true, _rupGroupSize: Math.max(...claims.map(c => c._rupGroupSize)),
@@ -299,7 +300,7 @@ export class SandinganService {
         case "status": return statusRank(r.status_realisasi);
         case "penyedia": return String(r.nama_penyedia ?? "").toLowerCase();
         case "kontrak": return Number(r.nilai_kontrak);
-        case "efisiensi": return (r.ada_realisasi && r.status_realisasi === "Selesai" && paguKnown(r)) ? Number(r.pagu) - Number(r.nilai_kontrak) : null;
+        case "efisiensi": return (r.ada_realisasi && r.status_realisasi === "Selesai" && paguKnown(r)) ? Number(r.pagu_efisiensi ?? r.pagu) - Number(r.nilai_kontrak) : null;
         default: return 0;
       }
     };
@@ -323,8 +324,9 @@ export class SandinganService {
     const known = (r: any) => !r.is_unmatched || Number(r.pagu) > 0;
     const selesaiEfi = selesai.filter(known), berjalanEfi = berjalan.filter(known);
 
-    const paguSel = sum(selesaiEfi, "pagu"), kontrakSel = sum(selesaiEfi, "nilai_kontrak");
-    const paguJln = sum(berjalanEfi, "pagu"), kontrakJln = sum(berjalanEfi, "nilai_kontrak");
+    const sumEfi = (set: any[]) => set.reduce((s, r) => s + Number(r.pagu_efisiensi ?? r.pagu ?? 0), 0);
+    const paguSel = sumEfi(selesaiEfi), kontrakSel = sum(selesaiEfi, "nilai_kontrak");
+    const paguJln = sumEfi(berjalanEfi), kontrakJln = sum(berjalanEfi, "nilai_kontrak");
 
     const orphan = rows.filter(r => r.is_unmatched);
     const splitByRup: Record<string, any[]> = {};

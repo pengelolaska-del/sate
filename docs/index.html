@@ -5246,7 +5246,7 @@ function buildRekapSatker(items) {
     // hasilnya "0 - nilai_kontrak" = defisit palsu, bukan efisiensi riil.
     const paguDiketahui = !r.is_unmatched || (Number(r.pagu) || 0) > 0;
     if (r.status_realisasi === 'Selesai' && paguDiketahui) {
-      g.paguSelesai    += Number(r.pagu) || 0;
+      g.paguSelesai    += Number(r.pagu_efisiensi ?? r.pagu) || 0;
       g.kontrakSelesai += Number(r.nilai_kontrak) || 0;
       g.selesaiCount++;
     }
@@ -5527,7 +5527,7 @@ function exportRekapSatkerCSV(groups) {
         r.nama_penyedia || '—',
         r.ada_realisasi ? (r.nilai_kontrak || 0) : '',
         (r.status_realisasi === 'Selesai' && (!r.is_unmatched || (Number(r.pagu) || 0) > 0))
-          ? (r.pagu || 0) - (r.nilai_kontrak || 0) : '',
+          ? (Number(r.pagu_efisiensi ?? r.pagu) || 0) - (r.nilai_kontrak || 0) : '',
       ]));
   });
 
@@ -5558,7 +5558,7 @@ function renderRincianSatkerInline(kodeSatker) {
   // dijumlah — kalau dipaksa ikut, hasilnya defisit palsu ("0 - kontrak").
   const paguDiketahuiRow = r => !r.is_unmatched || (Number(r.pagu) || 0) > 0;
   const selesaiItems = items.filter(r => r.status_realisasi === 'Selesai' && paguDiketahuiRow(r));
-  const paguSelesai    = selesaiItems.reduce((s, r) => s + (Number(r.pagu) || 0), 0);
+  const paguSelesai    = selesaiItems.reduce((s, r) => s + (Number(r.pagu_efisiensi ?? r.pagu) || 0), 0);
   const kontrakSelesai = selesaiItems.reduce((s, r) => s + (Number(r.nilai_kontrak) || 0) , 0);
   const adaYangSelesai = selesaiItems.length > 0;
   const totalEfi = paguSelesai - kontrakSelesai;
@@ -5574,9 +5574,11 @@ function renderRincianSatkerInline(kodeSatker) {
     // paket Sedang Berjalan pagunya masih HPS OPD, sedangkan paket yang
     // belum match ke RUP (pagu 0, belum diisi manual) belum bisa dihitung
     // efisiensinya sama sekali (menunggu pagu manual dari admin).
-    const efi = (isSelesai && paguDiketahui) ? (Number(r.pagu) || 0) - (Number(r.nilai_kontrak) || 0) : null;
+    const efiBasisPagu = Number(r.pagu_efisiensi ?? r.pagu) || 0;
+    const efi = (isSelesai && paguDiketahui) ? efiBasisPagu - (Number(r.nilai_kontrak) || 0) : null;
+    const hasCustomSelesaiPagu = efi !== null && !r.is_unmatched && r.is_manual_pagu && r.pagu_efisiensi != null && Number(r.pagu_efisiensi) !== Number(r.pagu);
     const efiCellHtml = efi !== null
-      ? IDRf(efi)
+      ? IDRf(efi) + (hasCustomSelesaiPagu ? `<div style="font-size:9.5px;font-weight:500;color:#64748B;margin-top:2px" title="Efisiensi dihitung dari Pagu paket Selesai (bukan Pagu RUP)">Pagu Selesai: ${IDRf(r.pagu_efisiensi)}</div>` : '')
       : (!paguDiketahui
           ? '<span title="Tidak bisa dihitung — pagu RUP tidak diketahui karena paket ini belum match ke RUP manapun. Isi pagu manual (menu Kualitas Data) supaya efisiensinya bisa muncul." style="font-weight:600;font-size:11px;font-style:italic">Menunggu pagu manual</span>'
           : (isBerjalan ? '<span title="Pagu masih HPS OPD (indikatif) — efisiensi baru dihitung setelah paket ini Selesai" style="font-weight:600;font-size:11px">Menunggu Selesai</span>' : '—'));
@@ -5587,7 +5589,7 @@ function renderRincianSatkerInline(kodeSatker) {
         <td>${r.jenis_pengadaan_rup || r.jenis_pengadaan || '—'}</td>
         <td class="text-right mono" style="color:${!paguDiketahui ? '#94A3B8' : (isBerjalan ? '#B45309' : '#1A2332')}">
           ${paguDiketahui
-            ? IDRf(r.pagu || 0) + (r.is_manual_pagu ? manualPaguMark() : (isBerjalan ? hpsPaguMark() : ''))
+            ? IDRf(r.pagu || 0) + (r.is_unmatched && r.is_manual_pagu ? manualPaguMark() : (isBerjalan ? hpsPaguMark() : ''))
             : `<span style="font-style:italic" title="Paket ini belum match ke RUP manapun, pagunya belum diketahui">— (belum diketahui)</span>`}
           ${r.is_unmatched && S.isAdmin
             ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
@@ -6368,7 +6370,7 @@ async function loadSandingan(page=1) {
         <td class="col-jenis" style="font-size:11px">${r.jenis_pengadaan_rup||r.jenis_pengadaan||'—'}</td>
         <td class="col-pagu mono" style="color:${isBerjalan ? '#B45309' : '#1D4ED8'};font-weight:600;font-size:12px">
           ${paguDiketahui
-            ? IDRf(paguTampil) + (r.is_manual_pagu ? manualPaguMark() : (isBerjalan ? hpsPaguMark() : ''))
+            ? IDRf(paguTampil) + (r.is_unmatched && r.is_manual_pagu ? manualPaguMark() : (isBerjalan ? hpsPaguMark() : ''))
               + (isGrupGabungan ? `<div style="font-size:9px;color:#6366F1;font-weight:600;margin-top:1px">Gabungan ${groupMembers.length+1} paket</div>` : '')
             : (r.is_split_kontrak
                 ? `<span style="color:#92400E;font-style:italic" title="Kontrak ini sudah dipisah, tapi Pagu-nya belum ketemu di data CSV LPSE yang pernah diupload — isi manual lewat tombol Edit Pagu di bawah">— (blm ketemu di LPSE)</span>`
@@ -6446,7 +6448,9 @@ async function loadSandingan(page=1) {
         </td>
         <td class="col-efi mono" style="font-weight:700;font-size:12px;color:${efiClr}">
           ${efi !== null
-            ? IDRf(efi)
+            ? IDRf(efi) + (!isGrupGabungan && !r.is_unmatched && r.is_manual_pagu && r.pagu_efisiensi != null && Number(r.pagu_efisiensi) !== Number(r.pagu)
+                ? `<div style="font-size:9.5px;font-weight:500;color:#64748B;margin-top:2px" title="Efisiensi dihitung dari Pagu paket Selesai, bukan Pagu pada data RUP">Pagu Selesai: ${IDRf(r.pagu_efisiensi)}</div>`
+                : '')
             : isSekunderGabungan
               ? `<span title="Paket ini bagian dari transaksi yang digabung ke beberapa kode RUP sekaligus — Efisiensi gabungannya dihitung di baris primary grup ini, bukan di sini." style="font-weight:600;color:#9A3412;font-size:11px">Lihat baris grup</span>`
               : isBerjalan

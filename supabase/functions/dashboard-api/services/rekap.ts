@@ -93,11 +93,14 @@ export class RekapService {
     // e) Tender selesai
     const tender = rows
       .filter((r: any) => sumberTransaksiMatch(r.sumber_transaksi ?? null, "Tender") && r.status_realisasi === "Selesai")
-      .map((r: any) => ({
-        opd: r.nama_satker, nama_paket: r.nama_paket_rup, pagu_rup: Number(r.pagu),
-        realisasi: Number(r.nilai_kontrak), efisiensi: Number(r.pagu) - Number(r.nilai_kontrak),
-        pemenang: (r.nama_penyedia ?? "") || "—",
-      })).sort(desc("efisiensi"));
+      .map((r: any) => {
+        const basisPagu = Number(r.pagu_efisiensi ?? r.pagu);
+        return {
+          opd: r.nama_satker, nama_paket: r.nama_paket_rup, pagu_rup: basisPagu,
+          realisasi: Number(r.nilai_kontrak), efisiensi: basisPagu - Number(r.nilai_kontrak),
+          pemenang: (r.nama_penyedia ?? "") || "—",
+        };
+      }).sort(desc("efisiensi"));
 
     // Statistik sesuai Sandingan RUP (hanya paket RUP, bukan orphan)
     const rupRows   = rows.filter((r: any) => !r.is_unmatched);
@@ -108,7 +111,7 @@ export class RekapService {
 
     // Efisiensi (hanya paket Selesai yang pagu-nya diketahui, konsisten Sandingan)
     const selesaiEfi = selesaiRows.filter((r: any) => !r.is_unmatched || Number(r.pagu) > 0);
-    const paguSel    = sum(selesaiEfi, "pagu");
+    const paguSel    = selesaiEfi.reduce((s: number, r: any) => s + Number(r.pagu_efisiensi ?? r.pagu ?? 0), 0);
     const kontrakSel = sum(selesaiEfi, "nilai_kontrak");
     const pct = (p: number, k: number) => p > 0 ? Math.round((p - k) / p * 10000) / 100 : 0;
 

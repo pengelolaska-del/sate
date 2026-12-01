@@ -102,6 +102,9 @@ export class EfisiensiRowsService {
         const metode = String(real.metode_pengadaan ?? "");
 
         if (r.status_matching === "MATCHED") {
+          const stFinal = statusFinal(kp, real.status_paket ?? null);
+          const hasManual = (kp in manualPagu) && manualPagu[kp] > 0;
+          const useManualSelesai = stFinal === "Selesai" && hasManual;
           matchedRaw.push({
             periode: pr, kode_rup: r.kode_rup, kode_paket: kp,
             kode_satker: r.kode_satker, nama_satker: r.nama_satker,
@@ -109,11 +112,14 @@ export class EfisiensiRowsService {
             nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
             jenis_pengadaan: (real.jenis_pengadaan ?? "") || "",
             sumber_transaksi: real.sumber_transaksi ?? "",
-            pagu_rup: Number(r.pagu_rup), nilai_kontrak: Number(r.nilai_kontrak),
-            status_realisasi: statusFinal(kp, real.status_paket ?? null),
+            pagu_rup: Number(r.pagu_rup),
+            manual_pagu: hasManual ? manualPagu[kp] : null,
+            use_manual_selesai: useManualSelesai,
+            nilai_kontrak: Number(r.nilai_kontrak),
+            status_realisasi: stFinal,
             status_dipertahankan: flagDipertahankan(kp, real),
             excluded_dari_efisiensi: excludeSet.has(metode),
-            is_manual_pagu: false,
+            is_manual_pagu: useManualSelesai,
           });
           continue;
         }
@@ -152,9 +158,11 @@ export class EfisiensiRowsService {
           nama_satker: g0.nama_satker, nama_paket_rup: g0.nama_paket_rup,
           nama_paket_realisasi: g0.nama_paket_realisasi, nama_penyedia: g0.nama_penyedia,
           metode_pengadaan: g0.metode_pengadaan, jenis_pengadaan: g0.jenis_pengadaan,
-          sumber_transaksi: g0.sumber_transaksi, pagu: g0.pagu_rup, nilai_kontrak: g0.nilai_kontrak,
+          sumber_transaksi: g0.sumber_transaksi,
+          pagu: g0.use_manual_selesai ? g0.manual_pagu : g0.pagu_rup,
+          nilai_kontrak: g0.nilai_kontrak,
           status_realisasi: g0.status_realisasi, excluded_dari_efisiensi: g0.excluded_dari_efisiensi,
-          is_unmatched: false, realisasi_list: null, is_manual_pagu: g0.is_manual_pagu,
+          is_unmatched: false, realisasi_list: null, is_manual_pagu: !!g0.use_manual_selesai,
           periode: g0.periode, status_dipertahankan: g0.status_dipertahankan,
         });
         continue;
@@ -163,6 +171,7 @@ export class EfisiensiRowsService {
       const statuses = group.map(g => g.status_realisasi);
       const allSelesai = statuses.every(s => s === "Selesai");
       const allBerjalan = statuses.every(s => s === "Sedang Berjalan");
+      const allUseManual = allSelesai && group.every(g => g.use_manual_selesai);
 
       rows.push({
         kode_rup: g0.kode_rup,
@@ -173,12 +182,12 @@ export class EfisiensiRowsService {
         nama_penyedia: [...new Set(group.map(g => g.nama_penyedia).filter(Boolean))].join(", "),
         metode_pengadaan: g0.metode_pengadaan, jenis_pengadaan: g0.jenis_pengadaan,
         sumber_transaksi: g0.sumber_transaksi,
-        pagu: g0.pagu_rup,
+        pagu: allUseManual ? group.reduce((s, g) => s + Number(g.manual_pagu ?? 0), 0) : g0.pagu_rup,
         nilai_kontrak: group.reduce((s, g) => s + g.nilai_kontrak, 0),
         status_realisasi: allSelesai ? "Selesai" : (allBerjalan ? "Sedang Berjalan" : "Campuran"),
         excluded_dari_efisiensi: group.some(g => g.excluded_dari_efisiensi),
         is_unmatched: false,
-        is_manual_pagu: group.some(g => g.is_manual_pagu),
+        is_manual_pagu: allUseManual,
         periode: g0.periode,
         status_dipertahankan: group.map(g => g.status_dipertahankan).filter(Boolean)[0] ?? null,
         realisasi_list: group.map(r => ({
