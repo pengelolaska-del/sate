@@ -126,7 +126,8 @@ export class SandinganService {
     for (const r of efiRows) {
       if (!r.is_unmatched) continue;
       rows.push({
-        kode_rup: "UNMATCHED-" + r.kode_paket, kode_satker: r.kode_satker, nama_satker: r.nama_satker,
+        kode_rup: "UNMATCHED-" + r.kode_paket, periode: r.periode ?? null,
+        kode_satker: r.kode_satker, nama_satker: r.nama_satker,
         nama_paket_rup: null, metode_pengadaan_rup: null,
         jenis_pengadaan_rup: N.jenis(N.str(r.jenis_pengadaan ?? "")),
         cara_pengadaan: null, sumber_dana: null, pagu: Number(r.pagu),
@@ -253,7 +254,7 @@ export class SandinganService {
       is_gabungan_kode_rup: m != null && size > 1,
       is_realisasi_gabungan: m != null && (m.realisasi_list?.length ?? 0) > 1,
       is_manual_rup: false,
-      is_manual_pagu: m && m.kode_paket ? manualPaguSet.has(String(m.kode_paket).trim()) : false,
+      is_manual_pagu: m ? !!m.is_manual_pagu : false,
       is_manual_status: false, override_type: null, keterangan_override: null, is_unmatched: false,
       realisasi_list: m?.realisasi_list ?? null,
       excluded_dari_efisiensi: m ? !!m.excluded_dari_efisiensi : false,

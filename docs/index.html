@@ -2342,13 +2342,44 @@ thead .col-sep-h{
         <input type="hidden" id="so-kode-rup"/>
 
         <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:6px">Jenis Perubahan *</label>
-        <div style="display:flex;gap:8px;margin-bottom:15px">
-          <label style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#475569" id="so-tab-dibatalkan">
+        <div style="display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap">
+          <label style="flex:1;min-width:120px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-dibatalkan">
             <input type="radio" name="so-type" value="Dibatalkan" onchange="soSwitchType()"> ❌ Dibatalkan
           </label>
-          <label style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#475569" id="so-tab-manual">
+          <label style="flex:1;min-width:140px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-hubungkan">
+            <input type="radio" name="so-type" value="Hubungkan" onchange="soSwitchType()"> 🔗 Hubungkan Realisasi
+          </label>
+          <label style="flex:1;min-width:120px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-manual">
             <input type="radio" name="so-type" value="Manual" onchange="soSwitchType()"> 🖊️ Input Manual
           </label>
+        </div>
+
+        <div id="so-fields-hubungkan" style="display:none;margin-bottom:13px">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">
+            Cari Paket yang Sudah Terealisasi * <span style="font-weight:400;color:#94A3B8">(ketik kode RUP lama, nama paket, kode paket, atau penyedia)</span>
+          </label>
+          <input id="so-hub-q" type="text" autocomplete="off"
+                 placeholder="Contoh: 67064181, DED, Cipta Prima, atau kode paket..."
+                 style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:13px;outline:none;margin-bottom:8px"
+                 onfocus="this.style.borderColor='#2563EB'" onblur="this.style.borderColor='#CBD5E1'"
+                 oninput="debounceSoHubSearch()"/>
+          <input type="hidden" id="so-hub-kode-paket"/>
+          <input type="hidden" id="so-hub-kode-rup-lama"/>
+          <div id="so-hub-selected" style="display:none;margin-bottom:8px;font-size:11.5px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:8px;padding:8px 10px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <div>
+                <div style="font-weight:700" id="so-hub-sel-title"></div>
+                <div style="font-size:11px;margin-top:2px" id="so-hub-sel-meta"></div>
+              </div>
+              <button type="button" onclick="soHubClear()" style="background:none;border:none;color:#047857;font-weight:700;cursor:pointer;flex-shrink:0">Ganti ✕</button>
+            </div>
+          </div>
+          <div id="so-hub-list" style="max-height:220px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;padding:6px">
+            <div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Ketik kata kunci atau tunggu daftar kandidat dimuat...</div>
+          </div>
+          <p style="font-size:11px;color:#0369A1;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:6px;padding:7px 9px;margin-top:8px;line-height:1.45">
+            💡 Menghubungkan langsung ke transaksi realisasi akan menggabungkan baris <i>Belum Match ke RUP</i> ke kode RUP baru ini serta menyimpan alias <b>Kode RUP Lama → Kode RUP Baru</b> untuk periode berikutnya.
+          </p>
         </div>
 
         <div id="so-fields-manual" style="display:none">
@@ -4336,6 +4367,10 @@ function openStatusOverrideModal(row, context) {
   if (linked) document.getElementById('so-real-linked-label').textContent = `${row.kode_paket} — ${(row.nama_paket_realisasi||'').slice(0,45)}`;
   SO_REAL_KODE_SATKER = row.kode_satker || '';   // dipakai untuk prioritaskan hasil pencarian dari satker yang sama
 
+  // Reset tab Hubungkan Realisasi
+  if (document.getElementById('so-hub-q')) document.getElementById('so-hub-q').value = '';
+  soHubClear();
+
   const type = row.is_manual_status ? row.override_type : 'Dibatalkan';
   document.querySelector(`input[name="so-type"][value="${type}"]`).checked = true;
   soSwitchType();
@@ -4348,12 +4383,85 @@ function closeStatusOverrideModal() {
   document.getElementById('modal-status').style.display = 'none';
 }
 
-// Toggle tampilan field "Input Manual" + highlight tab yang aktif
+// Toggle tampilan field "Hubungkan Realisasi" / "Input Manual" + highlight tab aktif
 function soSwitchType() {
   const type = document.querySelector('input[name="so-type"]:checked')?.value || 'Dibatalkan';
+  const hubEl = document.getElementById('so-fields-hubungkan');
+  if (hubEl) hubEl.style.display = type === 'Hubungkan' ? 'block' : 'none';
   document.getElementById('so-fields-manual').style.display = type === 'Manual' ? 'block' : 'none';
   document.getElementById('so-tab-dibatalkan').classList.toggle('so-tab-active', type === 'Dibatalkan');
+  document.getElementById('so-tab-hubungkan')?.classList.toggle('so-tab-active', type === 'Hubungkan');
   document.getElementById('so-tab-manual').classList.toggle('so-tab-active', type === 'Manual');
+  if (type === 'Hubungkan') runSoHubSearch();
+}
+
+let SO_HUB_TIMER = null;
+function debounceSoHubSearch() {
+  clearTimeout(SO_HUB_TIMER);
+  SO_HUB_TIMER = setTimeout(runSoHubSearch, 300);
+}
+function soHubClear() {
+  const kp = document.getElementById('so-hub-kode-paket');
+  const kr = document.getElementById('so-hub-kode-rup-lama');
+  const sel = document.getElementById('so-hub-selected');
+  if (kp) kp.value = '';
+  if (kr) kr.value = '';
+  if (sel) sel.style.display = 'none';
+}
+function soHubChoose(item) {
+  document.getElementById('so-hub-kode-paket').value = item.kode_paket || '';
+  document.getElementById('so-hub-kode-rup-lama').value = item.kode_rup || '';
+  document.getElementById('so-hub-sel-title').textContent = item.nama_paket || item.kode_paket || '—';
+  const targetRup = document.getElementById('so-kode-rup').value;
+  const aliasInfo = item.kode_rup && item.kode_rup !== targetRup
+    ? ` · RUP lama: <b>${item.kode_rup}</b> → <b>${targetRup}</b>`
+    : ` · Kode Paket: <b>${item.kode_paket}</b>`;
+  document.getElementById('so-hub-sel-meta').innerHTML =
+    `${item.nama_penyedia || '—'} · <b>${item.status_paket || '—'}</b> · ${IDRf(item.nilai_kontrak || 0)}${aliasInfo}`;
+  document.getElementById('so-hub-selected').style.display = 'block';
+}
+async function runSoHubSearch() {
+  const box = document.getElementById('so-hub-list');
+  if (!box) return;
+  const keyword = (document.getElementById('so-hub-q')?.value || '').trim();
+  box.innerHTML = '<div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Mencari paket realisasi...</div>';
+  try {
+    const res = await api({
+      action: 'searchRealisasiCandidates',
+      periode: getPeriode(),
+      kode_satker: SO_REAL_KODE_SATKER || undefined,
+      keyword,
+      include_matched: true,
+      per_page: 30,
+    });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal mencari realisasi.');
+    const items = res.data?.items || [];
+    if (!items.length) {
+      box.innerHTML = '<div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Tidak ada paket realisasi yang cocok. Coba ketik nama penyedia, kode paket, atau kode RUP lama.</div>';
+      return;
+    }
+    box.innerHTML = items.map(it => {
+      const badgeSt = it.is_unmatched
+        ? '<span style="font-size:9.5px;padding:1px 6px;border-radius:99px;background:#FFEDD5;color:#9A3412;font-weight:700">Belum Match</span>'
+        : '<span style="font-size:9.5px;padding:1px 6px;border-radius:99px;background:#DCFCE7;color:#15803D;font-weight:700">Sudah Match</span>';
+      return `<div onclick='soHubChoose(${JSON.stringify(it).replace(/'/g,"&#39;")})'
+        style="background:#fff;border:1px solid #E2E8F0;border-radius:7px;padding:8px 10px;margin-bottom:6px;cursor:pointer;transition:border-color .15s"
+        onmouseover="this.style.borderColor='#2563EB'" onmouseout="this.style.borderColor='#E2E8F0'">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+          <div style="font-size:12px;font-weight:600;color:#0F1C2E;line-height:1.35">${it.nama_paket || '(tanpa nama)'}</div>
+          ${badgeSt}
+        </div>
+        <div style="font-size:10.5px;color:#64748B;margin-top:3px">
+          ${it.nama_penyedia || '—'} · <b>${it.status_paket || '—'}</b> · <span class="mono" style="color:#15803D;font-weight:700">${IDRf(it.nilai_kontrak||0)}</span>
+        </div>
+        <div style="font-size:10px;color:#94A3B8;font-family:monospace;margin-top:2px">
+          Paket: ${it.kode_paket || '—'}${it.kode_rup ? ' · RUP lama: ' + it.kode_rup : ''} · ${it.nama_satker || ''}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    box.innerHTML = `<div style="font-size:12px;color:#DC2626;text-align:center;padding:14px">⚠ ${e.message}</div>`;
+  }
 }
 
 // Live preview nominal nilai kontrak manual
@@ -4452,16 +4560,26 @@ async function saveStatusOverride() {
 
   if (!type) { Swal.fire('Validasi','Pilih jenis perubahan terlebih dahulu.','warning'); return; }
 
-  const payload = { action:'saveStatusOverride', token:S.adminToken, kode_rup, override_type:type, keterangan };
-  if (type === 'Manual') {
-    const rawNilai = String(document.getElementById('so-nilai').value).replace(/[^0-9]/g,'');
-    payload.nilai_kontrak_manual = Number(rawNilai);
-    payload.nama_penyedia_manual = document.getElementById('so-penyedia').value.trim();
-    payload.status_manual        = document.getElementById('so-status').value;
-    payload.kode_paket_manual    = document.getElementById('so-kode-paket-manual').value;
-    payload.nama_paket_manual    = document.getElementById('so-nama-paket-manual').value;
-    if (!payload.nilai_kontrak_manual || payload.nilai_kontrak_manual <= 0) {
-      Swal.fire('Validasi','Nilai Kontrak harus lebih dari 0.','warning'); return;
+  let payload;
+  if (type === 'Hubungkan') {
+    const kode_paket = document.getElementById('so-hub-kode-paket').value.trim();
+    if (!kode_paket) {
+      Swal.fire('Validasi','Pilih paket realisasi terlebih dahulu dari daftar pencarian.','warning');
+      return;
+    }
+    payload = { action:'manualMatchPaket', token:S.adminToken, periode:getPeriode(), kode_paket, kode_rup, keterangan };
+  } else {
+    payload = { action:'saveStatusOverride', token:S.adminToken, periode:getPeriode(), kode_rup, override_type:type, keterangan };
+    if (type === 'Manual') {
+      const rawNilai = String(document.getElementById('so-nilai').value).replace(/[^0-9]/g,'');
+      payload.nilai_kontrak_manual = Number(rawNilai);
+      payload.nama_penyedia_manual = document.getElementById('so-penyedia').value.trim();
+      payload.status_manual        = document.getElementById('so-status').value;
+      payload.kode_paket_manual    = document.getElementById('so-kode-paket-manual').value;
+      payload.nama_paket_manual    = document.getElementById('so-nama-paket-manual').value;
+      if (!payload.nilai_kontrak_manual || payload.nilai_kontrak_manual <= 0) {
+        Swal.fire('Validasi','Nilai Kontrak harus lebih dari 0.','warning'); return;
+      }
     }
   }
 
@@ -4470,7 +4588,8 @@ async function saveStatusOverride() {
   try {
     const res = await api(payload);
     if (res.status !== 'success') throw new Error(res.message);
-    Swal.fire({icon:'success', title:'✅ Tersimpan', text:res.message, timer:1500, showConfirmButton:false});
+    SO_REAL_CACHE = null;
+    Swal.fire({icon:'success', title:'✅ Tersimpan', text:res.message, timer:1800, showConfirmButton:false});
     closeStatusOverrideModal();
     if (SO_CONTEXT === 'kualitas') await loadKualitas(); else await loadSandingan(SAND.page);
   } catch(e) {
@@ -5471,10 +5590,17 @@ function renderRincianSatkerInline(kodeSatker) {
             ? IDRf(r.pagu || 0) + (r.is_manual_pagu ? manualPaguMark() : (isBerjalan ? hpsPaguMark() : ''))
             : `<span style="font-style:italic" title="Paket ini belum match ke RUP manapun, pagunya belum diketahui">— (belum diketahui)</span>`}
           ${r.is_unmatched && S.isAdmin
-            ? `<button type="button" onclick='openPaguModal(${JSON.stringify({kode_paket:r.kode_paket, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", pagu_manual:r.is_manual_pagu?r.pagu:""}).replace(/'/g,"&#39;")})'
-                style="display:block;margin-top:3px;font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:${r.is_manual_pagu?'#DCFCE7':'#EFF6FF'};color:${r.is_manual_pagu?'#16A34A':'#2563EB'}">
-                ${r.is_manual_pagu ? '✏ Edit Pagu' : '+ Set Pagu'}
-              </button>`
+            ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
+                 <button type="button" onclick='openPaguModal(${JSON.stringify({kode_paket:r.kode_paket, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", pagu_manual:r.is_manual_pagu?r.pagu:""}).replace(/'/g,"&#39;")})'
+                   style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:${r.is_manual_pagu?'#DCFCE7':'#EFF6FF'};color:${r.is_manual_pagu?'#16A34A':'#2563EB'}">
+                   ${r.is_manual_pagu ? '✏ Edit Pagu' : '+ Set Pagu'}
+                 </button>
+                 <button type="button" title="Hubungkan paket realisasi ini ke kode RUP baru/pengganti di SiRUP"
+                   onclick='openRupPickerModal(${JSON.stringify({periode:r.periode||getPeriode(), kode_paket:r.kode_paket, kode_satker:r.kode_satker, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", refreshView:"sandingan"}).replace(/'/g,"&#39;")})'
+                   style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:#F0FDF4;color:#15803D">
+                   🔗 Hubungkan RUP
+                 </button>
+               </div>`
             : ''}
         </td>
         <td>${sandStatusBadge(r)}</td>
@@ -6248,10 +6374,17 @@ async function loadSandingan(page=1) {
                 ? `<span style="color:#92400E;font-style:italic" title="Kontrak ini sudah dipisah, tapi Pagu-nya belum ketemu di data CSV LPSE yang pernah diupload — isi manual lewat tombol Edit Pagu di bawah">— (blm ketemu di LPSE)</span>`
                 : `<span style="color:#94A3B8;font-style:italic" title="Pagu RUP tidak diketahui — paket ini belum match ke RUP manapun">— (tdk diketahui)</span>`)}
           ${r.is_unmatched && S.isAdmin
-            ? `<button type="button" onclick='openPaguModal(${JSON.stringify({kode_paket:r.kode_paket, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", pagu_manual:r.is_manual_pagu?r.pagu:""}).replace(/'/g,"&#39;")})'
-                style="display:block;margin-top:3px;font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:${r.is_manual_pagu?'#DCFCE7':'#EFF6FF'};color:${r.is_manual_pagu?'#16A34A':'#2563EB'}">
-                ${r.is_manual_pagu ? '✏ Edit Pagu' : '+ Set Pagu'}
-              </button>`
+            ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
+                 <button type="button" onclick='openPaguModal(${JSON.stringify({kode_paket:r.kode_paket, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", pagu_manual:r.is_manual_pagu?r.pagu:""}).replace(/'/g,"&#39;")})'
+                   style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:${r.is_manual_pagu?'#DCFCE7':'#EFF6FF'};color:${r.is_manual_pagu?'#16A34A':'#2563EB'}">
+                   ${r.is_manual_pagu ? '✏ Edit Pagu' : '+ Set Pagu'}
+                 </button>
+                 <button type="button" title="Hubungkan paket realisasi ini ke kode RUP baru/pengganti di SiRUP"
+                   onclick='openRupPickerModal(${JSON.stringify({periode:r.periode||getPeriode(), kode_paket:r.kode_paket, kode_satker:r.kode_satker, nama_paket:r.nama_paket_realisasi||"", nama_satker:r.nama_satker||"", refreshView:"sandingan"}).replace(/'/g,"&#39;")})'
+                   style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:#F0FDF4;color:#15803D">
+                   🔗 Hubungkan RUP
+                 </button>
+               </div>`
             : ''}
           ${r.is_split_kontrak && S.isAdmin
             ? `<div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap">

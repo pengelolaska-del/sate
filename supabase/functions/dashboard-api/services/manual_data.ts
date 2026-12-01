@@ -1,12 +1,15 @@
 // ─── ManualDataService ─────────────────────────────────────────
 // Handles: saveManualPagu, deleteManualPagu, saveStatusOverride,
-//          deleteStatusOverride, searchRupCandidates, manualMatchPaket,
-//          splitKontrakGabungan, unsplitKontrakGabungan, updateSplitKontrakPagu
+//          deleteStatusOverride, searchRupCandidates, searchRealisasiCandidates,
+//          manualMatchPaket, splitKontrakGabungan, unsplitKontrakGabungan,
+//          updateSplitKontrakPagu, unmatchedData, listManualRUP,
+//          addManualRUP, deleteManualRUP
 import { Api, ApiException } from "../lib/api.ts";
 import * as N from "../lib/normalizer.ts";
+import { MatchingService } from "./matching.ts";
 
 export class ManualDataService {
-  constructor(private sql: any) {}
+  constructor(private sql: any, private matching: MatchingService) {}
 
   // ── Pagu Manual ──────────────────────────────────────────────
 
@@ -61,6 +64,16 @@ export class ManualDataService {
     const nilai_kontrak_manual = p.nilai_kontrak_manual != null ? Number(p.nilai_kontrak_manual) : null;
     const status_manual = String(p.status_manual ?? "Selesai").trim() || "Selesai";
 
+    // Jika memilih paket Realisasi asli ("Sandingkan dengan Paket Realisasi"),
+    // tautkan langsung di realisasi_records + kode_rup_aliases + run_matching agar tidak duplikat.
+    if (override_type === "Manual" && kode_paket_manual) {
+      return await this.manualMatchPaket({
+        kode_paket: kode_paket_manual,
+        kode_rup,
+        periode: p.periode ?? null,
+      });
+    }
+
     if (override_type === "Manual" && (!nilai_kontrak_manual || nilai_kontrak_manual <= 0)) {
       throw new ApiException("Nilai kontrak manual harus lebih dari 0 untuk tipe Manual.");
     }
@@ -106,16 +119,20 @@ export class ManualDataService {
     const params: any[] = [];
     let idx = 1;
 
-    if (periode) { conditions.push(`periode = $${idx}`); params.push(periode); idx++; }
-    else {
-      // Ambil periode terbaru
+    if (periode) {
+      conditions.push(`periode = $${idx}`); params.push(periode); idx++;
+    } else {
       const latest = await this.sql`SELECT MAX(periode) AS p FROM rup_records`;
       const latestPeriode = latest[0]?.p;
       if (latestPeriode) { conditions.push(`periode = $${idx}`); params.push(latestPeriode); idx++; }
     }
     if (kode_satker) { conditions.push(`kode_satker = $${idx}`); params.push(kode_satker); idx++; }
     if (terms.length > 0) {
-      const orParts = terms.map(() => { const r = `nama_paket ILIKE $${idx}`; idx++; return r; });
+      const orParts = terms.map(() => {
+        const r = `(nama_paket ILIKE $${idx} OR kode_rup ILIKE $${idx})`;
+        idx++;
+        return r;
+      });
       conditions.push(`(${orParts.join(" OR ")})`);
       params.push(...terms.map((t: string) => `%${t}%`));
     }
@@ -136,33 +153,170 @@ export class ManualDataService {
     });
   }
 
-  // ── Manual Match (tautkan realisasi ke kode_rup tertentu) ────
+  // ── Search Realisasi Candidates (untuk Hubungkan Realisasi) ──
+
+  async searchRealisasiCandidates(p: Record<string, any>) {
+    const keyword = String(p.keyword ?? "").trim();
+    const kode_satker = String(p.kode_satker ?? "").trim() || null;
+    const periode = String(p.periode ?? "").trim() || null;
+    const includeMatched = [true, "true", "1", 1].includes(p.include_matched ?? true);
+    const perPage = Math.min(100, Math.max(1, Number(p.per_page ?? 30)));
+
+    let pr = periode;
+    if (!pr) {
+      const latest = await this.sql`SELECT MAX(periode) AS p FROM realisasi_records`;
+      pr = latest[0]?.p ?? null;
+    }
+    if (!pr) return Api.ok({ items: [] });
+
+    const terms = keyword.length >= 2 ? N.keywords(keyword) : [];
+    const conditions: string[] = [`r.periode = $1`];
+    const params: any[] = [pr];
+    let idx = 2;
+
+    if (!includeMatched) {
+      conditions.push(`m.matching_id IS NULL`);
+    }
+    if (terms.length > 0) {
+      const termClauses = terms.map(() => {
+        const c = `(COALESCE(r.nama_paket,'') ILIKE $${idx} OR COALESCE(r.kode_paket,'') ILIKE $${idx} OR COALESCE(r.kode_rup,'') ILIKE $${idx} OR COALESCE(r.nama_penyedia,'') ILIKE $${idx} OR COALESCE(r.nama_satker,'') ILIKE $${idx})`;
+        idx++;
+        return c;
+      });
+      conditions.push(`(${termClauses.join(" AND ")})`);
+      params.push(...terms.map((t: string) => `%${t}%`));
+    } else if (kode_satker) {
+      // Tanpa keyword: prioritaskan satker yang sama agar langsung relevan
+      conditions.push(`r.kode_satker = $${idx}`);
+      params.push(kode_satker);
+      idx++;
+    }
+
+    let satkerOrder = "1";
+    if (kode_satker) {
+      satkerOrder = `(CASE WHEN r.kode_satker = $${idx} THEN 0 ELSE 1 END)`;
+      params.push(kode_satker);
+      idx++;
+    }
+
+    const where = `WHERE ${conditions.join(" AND ")}`;
+    const rows = await this.sql.unsafe(
+      `SELECT r.kode_paket, r.kode_rup, r.nama_paket, r.nama_satker, r.kode_satker,
+              r.nama_penyedia, r.nilai_kontrak, r.status_paket, r.metode_pengadaan,
+              r.sumber_transaksi, r.periode,
+              (m.matching_id IS NULL) AS is_unmatched
+       FROM realisasi_records r
+       LEFT JOIN matching_results m
+         ON m.periode = r.periode AND m.kode_paket = r.kode_paket AND m.status_matching = 'MATCHED'
+       ${where}
+       ORDER BY (CASE WHEN m.matching_id IS NULL THEN 0 ELSE 1 END),
+                ${satkerOrder},
+                (CASE WHEN COALESCE(TRIM(r.kode_rup),'') <> '' THEN 0 ELSE 1 END),
+                r.nilai_kontrak DESC
+       LIMIT $${idx}`,
+      [...params, perPage]
+    );
+
+    return Api.ok({
+      items: rows.map((r: any) => ({
+        kode_paket: r.kode_paket,
+        kode_rup: r.kode_rup ?? "",
+        nama_paket: r.nama_paket ?? "",
+        nama_satker: r.nama_satker ?? "",
+        kode_satker: r.kode_satker ?? "",
+        nama_penyedia: r.nama_penyedia ?? "",
+        nilai_kontrak: Number(r.nilai_kontrak),
+        status_paket: r.status_paket ?? "",
+        metode_pengadaan: r.metode_pengadaan ?? "",
+        sumber_transaksi: r.sumber_transaksi ?? "",
+        periode: r.periode,
+        is_unmatched: !!r.is_unmatched,
+      })),
+    });
+  }
+
+  // ── Manual Match (tautkan realisasi ke kode_rup baru + simpan alias) ──
 
   async manualMatchPaket(p: Record<string, any>) {
     const kode_paket = String(p.kode_paket ?? "").trim();
     const kode_rup = String(p.kode_rup ?? "").trim();
-    const periode = String(p.periode ?? "").trim();
+    const periodeParam = String(p.periode ?? "").trim();
 
     if (!kode_paket || !kode_rup) throw new ApiException("kode_paket dan kode_rup wajib diisi.");
 
-    // Update kode_rup di realisasi_records
-    if (periode) {
-      await this.sql`UPDATE realisasi_records SET kode_rup = ${kode_rup}
-        WHERE kode_paket = ${kode_paket} AND periode = ${periode}`;
+    // Tentukan periode target
+    let targetPeriodes: string[] = [];
+    if (periodeParam) {
+      targetPeriodes = [periodeParam];
     } else {
-      await this.sql`UPDATE realisasi_records SET kode_rup = ${kode_rup}
+      const prRows = await this.sql`
+        SELECT DISTINCT periode FROM rup_records WHERE TRIM(kode_rup) = ${kode_rup} ORDER BY periode DESC`;
+      if (prRows.length > 0) {
+        targetPeriodes = prRows.map((r: any) => String(r.periode));
+      } else {
+        const latest = await this.sql`
+          SELECT MAX(periode) AS p FROM realisasi_records WHERE kode_paket = ${kode_paket}`;
+        if (latest[0]?.p) targetPeriodes = [String(latest[0].p)];
+      }
+    }
+
+    // Ambil kode_rup lama dari realisasi_records untuk disimpan ke kode_rup_aliases
+    const oldRows = await this.sql`
+      SELECT DISTINCT TRIM(kode_rup) AS kode_rup
+      FROM realisasi_records
+      WHERE kode_paket = ${kode_paket} AND COALESCE(TRIM(kode_rup), '') <> ''`;
+    let savedAliasFrom: string | null = null;
+    for (const or of oldRows) {
+      const oldKr = String(or.kode_rup ?? "").trim();
+      if (oldKr && oldKr !== kode_rup && !oldKr.includes(";")) {
+        const hasRupAsli = await this.sql`
+          SELECT 1 FROM rup_records WHERE TRIM(kode_rup) = ${oldKr} AND periode = ANY(${targetPeriodes}) LIMIT 1`;
+        // Catat alias jika kode_rup lama memang sudah berubah / tidak ada lagi di RUP periode ini
+        if (hasRupAsli.length === 0) {
+          const existsAlias = await this.sql`
+            SELECT id FROM kode_rup_aliases WHERE TRIM(kode_rup_lama) = ${oldKr} AND TRIM(kode_rup_baru) = ${kode_rup}`;
+          if (existsAlias.length === 0) {
+            await this.sql`
+              INSERT INTO kode_rup_aliases (kode_rup_lama, kode_rup_baru, created_at)
+              VALUES (${oldKr}, ${kode_rup}, NOW())`;
+          }
+          savedAliasFrom = oldKr;
+        }
+      }
+    }
+
+    // Update kode_rup pada realisasi_records untuk periode target
+    if (targetPeriodes.length > 0) {
+      await this.sql`
+        UPDATE realisasi_records SET kode_rup = ${kode_rup}
+        WHERE kode_paket = ${kode_paket} AND periode = ANY(${targetPeriodes})`;
+    } else {
+      await this.sql`
+        UPDATE realisasi_records SET kode_rup = ${kode_rup}
         WHERE kode_paket = ${kode_paket}`;
     }
 
-    // Re-run matching untuk periode ini
-    try {
-      const pr = periode || (await this.sql`SELECT MAX(periode) AS p FROM realisasi_records`)[0]?.p;
-      if (pr) await this.sql`SELECT * FROM run_matching(${pr})`;
-    } catch (e) {
-      console.error("Re-matching after manual match failed:", e);
+    // Bersihkan status_overrides jika sebelumnya RUP target di-override
+    await this.sql`DELETE FROM status_overrides WHERE kode_rup = ${kode_rup}`;
+
+    // Jalankan matching ulang + rebuild aggregate untuk periode yang terdampak
+    let lastMatch: any = null;
+    for (const pr of targetPeriodes) {
+      try {
+        lastMatch = await this.matching.run(pr);
+        const [th, bl] = pr.split("-").map(Number);
+        if (th && bl) await this.matching.buildAggregate(pr, bl, th);
+      } catch (e) {
+        console.error(`Re-matching after manualMatchPaket (${pr}) failed:`, e);
+      }
     }
 
-    return Api.ok({ kode_paket, kode_rup }, "Paket berhasil ditautkan ke RUP dan matching diperbarui.");
+    return Api.ok(
+      { kode_paket, kode_rup, kode_rup_lama: savedAliasFrom, periodes: targetPeriodes, matching: lastMatch },
+      savedAliasFrom
+        ? `Paket berhasil dihubungkan ke RUP ${kode_rup} (alias RUP lama ${savedAliasFrom} disimpan otomatis untuk periode berikutnya).`
+        : `Paket berhasil ditautkan ke RUP ${kode_rup} dan matching diperbarui.`
+    );
   }
 
   // ── Split / Unsplit Kontrak Gabungan ─────────────────────────
@@ -174,12 +328,10 @@ export class ManualDataService {
 
     if (!kode_paket || !kode_rup) throw new ApiException("kode_paket dan kode_rup wajib diisi.");
 
-    // Cek apakah sudah ada di manual_pagu (pakai pagu dari sana)
     const existing = await this.sql`SELECT pagu FROM manual_pagu WHERE kode_paket = ${kode_paket}`;
     const pagu = existing.length > 0 ? Number(existing[0].pagu) : 0;
     const sumber = pagu > 0 ? "Manual" : "Kosong";
 
-    // Cek apakah kontrak_splits sudah ada
     const inSplit = await this.sql`SELECT id FROM kontrak_splits WHERE kode_paket = ${kode_paket}`;
     if (inSplit.length > 0) {
       await this.sql`UPDATE kontrak_splits SET kode_rup = ${kode_rup}, periode = ${periode}, pagu = ${pagu}, sumber_pagu = ${sumber}, updated_at = NOW()
@@ -216,5 +368,257 @@ export class ManualDataService {
       WHERE kode_paket = ${kode_paket}`;
 
     return Api.ok({ kode_paket, pagu }, "Pagu kontrak split berhasil diperbarui.");
+  }
+
+  // ── Unmatched Data (Kualitas Data & Fallback Modal) ──────────
+
+  async unmatchedData(p: Record<string, any>) {
+    let periode = String(p.periode ?? "").trim() || null;
+    if (!periode) {
+      const latest = await this.sql`SELECT MAX(periode) AS p FROM rup_records`;
+      periode = latest[0]?.p ?? null;
+    }
+    if (!periode) {
+      return Api.ok({
+        matching_rate: 0, total_realisasi: 0, total_matched: 0,
+        total_unmatched_rup: 0, total_unmatched_realisasi: 0,
+        unmatched_rup: [], unmatched_realisasi: [],
+        total_kode_rup_banyak_paket: 0, kode_rup_banyak_paket: [],
+        total_realisasi_banyak_rup: 0, realisasi_banyak_rup: [],
+        relasi_rekap_satker: [], enums: {},
+      });
+    }
+
+    const perPage = Math.min(500, Math.max(1, Number(p.per_page ?? 200)));
+    const satkers = N.satkerList(p.kode_satker ?? null);
+
+    const aggRows = await this.sql`
+      SELECT
+        (SELECT count(*) FROM realisasi_records WHERE periode = ${periode}) AS total_realisasi,
+        (SELECT count(*) FROM matching_results WHERE periode = ${periode} AND status_matching = 'MATCHED') AS total_matched`;
+    const totalRealisasi = Number(aggRows[0]?.total_realisasi ?? 0);
+    const totalMatched = Number(aggRows[0]?.total_matched ?? 0);
+    const matchingRate = totalRealisasi > 0 ? Math.round((totalMatched / totalRealisasi) * 10000) / 100 : 0;
+
+    // Unmatched RUP
+    const umRupAll = await this.sql`
+      SELECT r.kode_rup, r.kode_satker, r.nama_satker, r.nama_paket, r.metode_pengadaan, r.jenis_pengadaan, r.pagu
+      FROM rup_records r
+      WHERE r.periode = ${periode}
+        AND NOT EXISTS (
+          SELECT 1 FROM matching_results m
+          WHERE m.periode = r.periode AND TRIM(COALESCE(m.kode_rup,'')) = TRIM(COALESCE(r.kode_rup,'')) AND m.status_matching = 'MATCHED'
+        )
+      ORDER BY r.pagu DESC`;
+
+    const overrideRows = await this.sql`SELECT * FROM status_overrides`;
+    const ovMap: Record<string, any> = {};
+    for (const o of overrideRows) ovMap[String(o.kode_rup).trim()] = o;
+
+    const umRupFiltered = umRupAll.filter((r: any) => {
+      if (satkers.length > 0 && !satkers.includes(String(r.kode_satker))) return false;
+      if (p.metode_pengadaan_rup && r.metode_pengadaan !== p.metode_pengadaan_rup) return false;
+      if (p.jenis_pengadaan_rup && N.jenisRupLabel(r.jenis_pengadaan) !== p.jenis_pengadaan_rup) return false;
+      return true;
+    });
+
+    const umRupItems = umRupFiltered.slice(0, perPage).map((r: any) => {
+      const kr = String(r.kode_rup ?? "").trim();
+      const ov = ovMap[kr] ?? null;
+      return {
+        kode_rup: kr,
+        kode_satker: r.kode_satker,
+        nama_satker: r.nama_satker,
+        nama_paket_rup: r.nama_paket,
+        metode_pengadaan_rup: r.metode_pengadaan,
+        jenis_pengadaan_rup: N.jenisRupLabel(r.jenis_pengadaan),
+        pagu_rup: Number(r.pagu),
+        is_manual_status: !!ov,
+        override_type: ov?.override_type ?? null,
+        keterangan_override: ov?.keterangan ?? null,
+        kode_paket: ov?.kode_paket_manual ?? null,
+        nama_paket_realisasi: ov?.nama_paket_manual ?? null,
+        nama_penyedia: ov?.nama_penyedia_manual ?? null,
+        nilai_kontrak: ov?.nilai_kontrak_manual != null ? Number(ov.nilai_kontrak_manual) : null,
+        status_realisasi: ov?.status_manual ?? null,
+      };
+    });
+
+    // Unmatched Realisasi (prioritaskan yang memiliki kode_rup & nilai kontrak terbesar)
+    const umRealAll = await this.sql`
+      SELECT r.kode_paket, r.kode_rup, r.kode_satker, r.nama_satker, r.nama_paket,
+             r.nama_penyedia, r.metode_pengadaan, r.jenis_pengadaan, r.sumber_transaksi,
+             r.status_paket, r.nilai_kontrak
+      FROM realisasi_records r
+      WHERE r.periode = ${periode}
+        AND NOT EXISTS (
+          SELECT 1 FROM matching_results m
+          WHERE m.periode = r.periode AND m.kode_paket = r.kode_paket AND m.status_matching = 'MATCHED'
+        )
+      ORDER BY (CASE WHEN COALESCE(TRIM(r.kode_rup),'') <> '' THEN 0 ELSE 1 END), r.nilai_kontrak DESC`;
+
+    const umRealFiltered = umRealAll.filter((r: any) => {
+      if (satkers.length > 0 && !satkers.includes(String(r.kode_satker))) return false;
+      if (p.sumber_transaksi && r.sumber_transaksi !== p.sumber_transaksi) return false;
+      if (p.metode_pengadaan && r.metode_pengadaan !== p.metode_pengadaan) return false;
+      if (p.jenis_pengadaan && r.jenis_pengadaan !== p.jenis_pengadaan) return false;
+      return true;
+    });
+
+    const umRealItems = umRealFiltered.slice(0, perPage).map((r: any) => ({
+      kode_paket: r.kode_paket,
+      kode_rup: r.kode_rup ?? "",
+      kode_satker: r.kode_satker,
+      nama_satker: r.nama_satker,
+      nama_paket_realisasi: r.nama_paket ?? "",
+      nama_penyedia: r.nama_penyedia ?? "",
+      metode_pengadaan: r.metode_pengadaan ?? "",
+      jenis_pengadaan: r.jenis_pengadaan ?? "",
+      sumber_transaksi: r.sumber_transaksi ?? "",
+      status_paket: r.status_paket ?? "",
+      nilai_kontrak: Number(r.nilai_kontrak),
+    }));
+
+    // Audit relasi kode_rup
+    const realAll = await this.sql`
+      SELECT kode_paket, kode_rup, kode_satker, nama_satker, nama_paket, status_paket, nilai_kontrak
+      FROM realisasi_records WHERE periode = ${periode} AND COALESCE(TRIM(kode_rup),'') <> ''`;
+
+    const rupNameRows = await this.sql`SELECT kode_rup, nama_paket FROM rup_records WHERE periode = ${periode}`;
+    const rupNames: Record<string, string> = {};
+    for (const rr of rupNameRows) rupNames[String(rr.kode_rup).trim()] = rr.nama_paket ?? "";
+
+    const byRup: Record<string, any[]> = {};
+    const realBanyakRup: any[] = [];
+    const rekapSatker: Record<string, any> = {};
+
+    for (const r of realAll) {
+      if (satkers.length > 0 && !satkers.includes(String(r.kode_satker))) continue;
+      const parts = N.splitKodeRup(r.kode_rup);
+      if (parts.length > 1) {
+        realBanyakRup.push({
+          kode_paket: r.kode_paket,
+          nama_paket_realisasi: r.nama_paket ?? "",
+          nama_satker: r.nama_satker ?? "",
+          nilai_kontrak: Number(r.nilai_kontrak),
+          jumlah_rup: parts.length,
+          daftar_kode_rup: parts,
+        });
+        const sk = String(r.kode_satker ?? "");
+        rekapSatker[sk] ??= { nama_satker: r.nama_satker, jumlah_kode_rup_banyak_paket: 0, jumlah_realisasi_banyak_rup: 0, total_kasus: 0 };
+        rekapSatker[sk].jumlah_realisasi_banyak_rup++;
+        rekapSatker[sk].total_kasus++;
+      }
+      for (const kr of parts) (byRup[kr] ??= []).push(r);
+    }
+
+    const rupBanyakPaket: any[] = [];
+    for (const [kr, list] of Object.entries(byRup)) {
+      if (list.length <= 1) continue;
+      rupBanyakPaket.push({
+        kode_rup: kr,
+        nama_paket_rup: rupNames[kr] || null,
+        nama_satker: list[0].nama_satker ?? "",
+        jumlah_paket: list.length,
+        daftar_paket: list.map((x: any) => ({
+          kode_paket: x.kode_paket,
+          status_paket: x.status_paket,
+          nilai_kontrak: Number(x.nilai_kontrak),
+        })),
+      });
+      const sk = String(list[0].kode_satker ?? "");
+      rekapSatker[sk] ??= { nama_satker: list[0].nama_satker, jumlah_kode_rup_banyak_paket: 0, jumlah_realisasi_banyak_rup: 0, total_kasus: 0 };
+      rekapSatker[sk].jumlah_kode_rup_banyak_paket++;
+      rekapSatker[sk].total_kasus++;
+    }
+
+    // Enums
+    const satkerMap: Record<string, { k: string; n: string }> = {};
+    for (const r of umRupAll) satkerMap[r.kode_satker] ??= { k: r.kode_satker, n: r.nama_satker };
+    for (const r of umRealAll) satkerMap[r.kode_satker] ??= { k: r.kode_satker, n: r.nama_satker };
+
+    return Api.ok({
+      matching_rate: matchingRate,
+      total_realisasi: totalRealisasi,
+      total_matched: totalMatched,
+      total_unmatched_rup: umRupFiltered.length,
+      total_unmatched_realisasi: umRealFiltered.length,
+      unmatched_rup: umRupItems,
+      unmatched_realisasi: umRealItems,
+      total_kode_rup_banyak_paket: rupBanyakPaket.length,
+      kode_rup_banyak_paket: rupBanyakPaket.slice(0, 300),
+      total_realisasi_banyak_rup: realBanyakRup.length,
+      realisasi_banyak_rup: realBanyakRup.slice(0, 300),
+      relasi_rekap_satker: Object.values(rekapSatker).sort((a: any, b: any) => b.total_kasus - a.total_kasus),
+      enums: {
+        metode_pengadaan_rup: [...new Set(umRupAll.map((r: any) => r.metode_pengadaan).filter(Boolean))].sort(),
+        jenis_pengadaan_rup: [...new Set(umRupAll.map((r: any) => N.jenisRupLabel(r.jenis_pengadaan)).filter(Boolean))].sort(),
+        sumber_transaksi: [...new Set(umRealAll.map((r: any) => r.sumber_transaksi).filter(Boolean))].sort(),
+        metode_pengadaan: [...new Set(umRealAll.map((r: any) => r.metode_pengadaan).filter(Boolean))].sort(),
+        jenis_pengadaan: [...new Set(umRealAll.map((r: any) => r.jenis_pengadaan).filter(Boolean))].sort(),
+        satker: Object.values(satkerMap).sort((a, b) => a.n.localeCompare(b.n)),
+      },
+    });
+  }
+
+  // ── Manual RUP (Kualitas Data) ───────────────────────────────
+
+  async listManualRUP(p: Record<string, any>) {
+    const periode = String(p.periode ?? "").trim() || null;
+    const rows = periode
+      ? await this.sql`SELECT * FROM rup_manual WHERE periode = ${periode} ORDER BY kode_rup`
+      : await this.sql`SELECT * FROM rup_manual ORDER BY periode DESC, kode_rup`;
+    return Api.ok(rows.map((r: any) => ({ ...r, pagu: Number(r.pagu ?? 0) })));
+  }
+
+  async addManualRUP(p: Record<string, any>) {
+    const periode = String(p.periode ?? "").trim();
+    const kode_rup = String(p.kode_rup ?? "").trim();
+    const nama_paket = String(p.nama_paket ?? "").trim();
+    const nama_satker = String(p.nama_satker ?? "").trim();
+    const kode_satker = String(p.kode_satker ?? "").trim();
+    const pagu = Number(p.pagu ?? 0);
+
+    if (!periode || !kode_rup || !nama_paket) throw new ApiException("Periode, kode_rup, dan nama_paket wajib diisi.");
+    if (pagu <= 0) throw new ApiException("Pagu harus lebih dari 0.");
+
+    const [tahun, bulan] = periode.split("-").map(Number);
+    const cara = N.cara(p.cara_pengadaan ?? "Penyedia");
+    const metode = String(p.metode_pengadaan ?? "").trim() || "-";
+    const jenis = String(p.jenis_pengadaan ?? "").trim() || "-";
+    const sumberDana = N.sumberDana(String(p.sumber_dana ?? ""));
+
+    await this.sql`DELETE FROM rup_manual WHERE periode = ${periode} AND kode_rup = ${kode_rup}`;
+    await this.sql`
+      INSERT INTO rup_manual (periode, bulan, tahun, nama_satker, kode_satker, cara_pengadaan, metode_pengadaan, jenis_pengadaan, nama_paket, kode_rup, sumber_dana, produk_dalam_negeri, pagu)
+      VALUES (${periode}, ${bulan}, ${tahun}, ${nama_satker}, ${kode_satker}, ${cara}, ${metode}, ${jenis}, ${nama_paket}, ${kode_rup}, ${sumberDana}, ${"Ya"}, ${pagu})`;
+
+    // Pastikan juga masuk ke rup_records agar run_matching mengenalinya
+    const inRup = await this.sql`SELECT id FROM rup_records WHERE periode = ${periode} AND kode_rup = ${kode_rup}`;
+    if (inRup.length === 0) {
+      await this.sql`
+        INSERT INTO rup_records (upload_id, periode, bulan, tahun, kode_satker, nama_satker, cara_pengadaan, metode_pengadaan, jenis_pengadaan, nama_paket, kode_rup, sumber_dana, produk_dalam_negeri, pagu)
+        VALUES (${"manual-" + Date.now()}, ${periode}, ${bulan}, ${tahun}, ${kode_satker}, ${nama_satker}, ${cara}, ${metode}, ${jenis}, ${nama_paket}, ${kode_rup}, ${sumberDana}, ${"Ya"}, ${pagu})`;
+    }
+
+    await this.matching.run(periode);
+    if (tahun && bulan) await this.matching.buildAggregate(periode, bulan, tahun);
+    return Api.ok({ periode, kode_rup }, "RUP manual berhasil ditambahkan dan matching diperbarui.");
+  }
+
+  async deleteManualRUP(p: Record<string, any>) {
+    const periode = String(p.periode ?? "").trim();
+    const kode_rup = String(p.kode_rup ?? "").trim();
+    if (!kode_rup) throw new ApiException("kode_rup wajib diisi.");
+    if (periode) {
+      await this.sql`DELETE FROM rup_manual WHERE periode = ${periode} AND kode_rup = ${kode_rup}`;
+      await this.sql`DELETE FROM rup_records WHERE periode = ${periode} AND kode_rup = ${kode_rup} AND upload_id LIKE 'manual-%'`;
+      await this.matching.run(periode);
+      const [tahun, bulan] = periode.split("-").map(Number);
+      if (tahun && bulan) await this.matching.buildAggregate(periode, bulan, tahun);
+    } else {
+      await this.sql`DELETE FROM rup_manual WHERE kode_rup = ${kode_rup}`;
+    }
+    return Api.ok({ kode_rup }, "RUP manual berhasil dihapus.");
   }
 }

@@ -41,7 +41,7 @@ function buildActions(sql: any): Record<string, ActionEntry> {
   const analisisSvc = new AnalisisService(sql, periodes, sandinganSvc);
   const rekapSvc = new RekapService(sql, periodes, sandinganSvc);
   const menuNotice = new MenuNoticeService(sql);
-  const manualData = new ManualDataService(sql);
+  const manualData = new ManualDataService(sql, matchingSvc);
 
   return {
     verifyToken:        [p => auth.verify(p),                    false],
@@ -88,11 +88,16 @@ function buildActions(sql: any): Record<string, ActionEntry> {
     deleteManualPagu:       [p => manualData.deleteManualPagu(p),       true],
     saveStatusOverride:     [p => manualData.saveStatusOverride(p),     true],
     deleteStatusOverride:   [p => manualData.deleteStatusOverride(p),   true],
-    searchRupCandidates:    [p => manualData.searchRupCandidates(p),    false],
-    manualMatchPaket:       [p => manualData.manualMatchPaket(p),       true],
-    splitKontrakGabungan:   [p => manualData.splitKontrakGabungan(p),   true],
-    unsplitKontrakGabungan: [p => manualData.unsplitKontrakGabungan(p), true],
-    updateSplitKontrakPagu: [p => manualData.updateSplitKontrakPagu(p), true],
+    searchRupCandidates:       [p => manualData.searchRupCandidates(p),       false],
+    searchRealisasiCandidates: [p => manualData.searchRealisasiCandidates(p), false],
+    manualMatchPaket:          [p => manualData.manualMatchPaket(p),          true],
+    splitKontrakGabungan:      [p => manualData.splitKontrakGabungan(p),      true],
+    unsplitKontrakGabungan:    [p => manualData.unsplitKontrakGabungan(p),    true],
+    updateSplitKontrakPagu:    [p => manualData.updateSplitKontrakPagu(p),    true],
+    unmatchedData:             [p => manualData.unmatchedData(p),             false],
+    listManualRUP:             [p => manualData.listManualRUP(p),             false],
+    addManualRUP:              [p => manualData.addManualRUP(p),              true],
+    deleteManualRUP:           [p => manualData.deleteManualRUP(p),           true],
   };
 }
 
