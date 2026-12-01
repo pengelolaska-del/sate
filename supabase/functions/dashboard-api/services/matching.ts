@@ -117,24 +117,31 @@ export class MatchingService {
   // Apply saved kode_rup_aliases then call PostgreSQL run_matching()
   async run(periode: string): Promise<{ matched: number; unmatched: number; orphan: number }> {
     console.log(`[matching] Applying kode_rup_aliases and calling run_matching('${periode}')...`);
-    await this.sql`
-      UPDATE realisasi_records r
-      SET kode_rup = TRIM(al.kode_rup_baru)
-      FROM (
-        SELECT DISTINCT ON (TRIM(kode_rup_lama)) TRIM(kode_rup_lama) AS lama, TRIM(kode_rup_baru) AS kode_rup_baru
-        FROM kode_rup_aliases
-        ORDER BY TRIM(kode_rup_lama), id DESC
-      ) al
-      WHERE r.periode = ${periode}
-        AND (
-          (TRIM(COALESCE(r.kode_rup, '')) = al.lama AND NOT EXISTS (
-            SELECT 1 FROM rup_records p WHERE p.periode = r.periode AND TRIM(p.kode_rup) = TRIM(r.kode_rup)
-          ))
-          OR (al.lama = 'PKT:' || TRIM(COALESCE(r.kode_paket, '')) AND TRIM(COALESCE(r.kode_rup, '')) = '')
-        )
-        AND EXISTS (
-          SELECT 1 FROM rup_records p2 WHERE p2.periode = r.periode AND TRIM(p2.kode_rup) = al.kode_rup_baru
-        )`;
+    const aliases = await this.sql`
+      SELECT DISTINCT ON (TRIM(kode_rup_lama)) TRIM(kode_rup_lama) AS lama, TRIM(kode_rup_baru) AS baru
+      FROM kode_rup_aliases
+      ORDER BY TRIM(kode_rup_lama), id DESC`;
+    if (aliases.length > 0) {
+      const rupRows = await this.sql`SELECT DISTINCT TRIM(kode_rup) AS k FROM rup_records WHERE periode = ${periode} AND COALESCE(TRIM(kode_rup),'') <> ''`;
+      const rupSet = new Set(rupRows.map((r: any) => String(r.k)));
+      for (const al of aliases) {
+        const lama = String(al.lama ?? "").trim();
+        const baru = String(al.baru ?? "").trim();
+        if (!lama || !baru || !rupSet.has(baru)) continue;
+        if (lama.startsWith("PKT:")) {
+          const kp = lama.slice(4).trim();
+          if (kp) {
+            await this.sql`
+              UPDATE realisasi_records SET kode_rup = ${baru}
+              WHERE periode = ${periode} AND kode_paket = ${kp} AND COALESCE(TRIM(kode_rup), '') = ''`;
+          }
+        } else if (!rupSet.has(lama)) {
+          await this.sql`
+            UPDATE realisasi_records SET kode_rup = ${baru}
+            WHERE periode = ${periode} AND TRIM(kode_rup) = ${lama}`;
+        }
+      }
+    }
     const result = await this.sql`SELECT * FROM run_matching(${periode})`;
     const r = result[0] ?? { matched: 0, unmatched: 0, orphan: 0 };
     console.log(`[matching] Done: matched=${r.matched} unmatched=${r.unmatched} orphan=${r.orphan}`);
