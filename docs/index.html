@@ -698,6 +698,106 @@ thead .col-sep-h{
   #sec-sandingan .sand-hero .page-title{font-size:20px}
   #sec-sandingan .sand-scard-val{font-size:22px}
 }
+
+/* =====================================================================
+   REDESIGN GLOBAL — sidebar, topbar, hero, kartu, tabel (semua menu)
+   Aturan #sec-sandingan di atas tetap menang (spesifisitas lebih tinggi)
+   ===================================================================== */
+:root{--ln:#E7EBF3;--ink:#0B1730;--mute:#64748B;--shd:0 1px 2px rgba(15,23,42,.04),0 10px 28px -14px rgba(15,23,42,.18)}
+body{background:radial-gradient(900px 400px at 100% -10%,rgba(99,102,241,.07),transparent 60%),#F2F4F9}
+
+/* Sidebar */
+#sidebar{background:linear-gradient(180deg,#0F1C2E 0%,#0B1626 100%);box-shadow:4px 0 24px -12px rgba(0,0,0,.45)}
+.sb-logo{padding:22px 18px 18px}
+.sb-section{color:#475569;padding:16px 16px 6px}
+.nav-link{position:relative;border-radius:10px;padding:10px 14px;transition:all .15s}
+.nav-link:hover{transform:translateX(2px)}
+.nav-link.active{background:linear-gradient(90deg,rgba(59,130,246,.28),rgba(99,102,241,.10));color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(96,165,250,.25)}
+.nav-link.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);
+  width:4px;height:20px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,#60A5FA,#818CF8)}
+.sb-footer{color:#64748B;background:rgba(255,255,255,.02)}
+
+/* Topbar */
+#topbar{background:rgba(255,255,255,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--ln);box-shadow:0 6px 20px -16px rgba(15,23,42,.35)}
+.sel-period{border-radius:10px;background:#F6F8FC;border-color:var(--ln);font-weight:600}
+.sel-period:hover{border-color:#CBD5E1}
+#btn-sidebar{border-radius:10px}
+
+/* Hero header per menu */
+.page-hero{--h1:#0F1C2E;--h2:#1E3A8A;--h3:#2563EB;--glow:rgba(124,58,237,.55);
+  position:relative;overflow:hidden;border-radius:20px;padding:24px 30px;margin-bottom:18px;color:#fff;
+  background:radial-gradient(900px 260px at 100% -30%,var(--glow),transparent 60%),
+    linear-gradient(120deg,var(--h1) 0%,var(--h2) 55%,var(--h3) 100%);
+  box-shadow:0 18px 40px -22px var(--h2)}
+.page-hero::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 36px rgba(255,255,255,.04),0 0 0 72px rgba(255,255,255,.025)}
+.page-hero .eyebrow{display:inline-block;padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:800;
+  letter-spacing:.09em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);margin-bottom:10px}
+.page-hero .page-title{color:#fff;font-size:26px;margin:0 0 6px;letter-spacing:-.03em}
+.page-hero .page-sub{color:rgba(255,255,255,.78);margin:0;max-width:700px;font-size:13px}
+#sec-rup .page-hero      {--h1:#0F1C2E;--h2:#1E3A8A;--h3:#2563EB;--glow:rgba(14,165,233,.5)}
+#sec-realisasi .page-hero{--h1:#06251F;--h2:#0F766E;--h3:#16A34A;--glow:rgba(132,204,22,.45)}
+#sec-efisiensi .page-hero{--h1:#1E1B4B;--h2:#4C1D95;--h3:#7C3AED;--glow:rgba(236,72,153,.45)}
+#sec-rekap .page-hero    {--h1:#2A1405;--h2:#9A3412;--h3:#EA580C;--glow:rgba(250,204,21,.45)}
+#sec-upload .page-hero   {--h1:#082F49;--h2:#0369A1;--h3:#0891B2;--glow:rgba(45,212,191,.45)}
+#sec-kualitas .page-hero {--h1:#2B0A1A;--h2:#9F1239;--h3:#E11D48;--glow:rgba(251,146,60,.45)}
+
+/* Filter panel */
+.filter-panel{border-radius:16px;border:1px solid var(--ln);box-shadow:var(--shd)}
+.filter-header{padding:15px 20px}
+.filter-title{font-weight:800;color:var(--ink)}
+.filter-body{background:linear-gradient(180deg,#FBFCFE,#fff)}
+.fld select,.fld input{border-radius:10px;background:#F6F8FC;border-color:var(--ln)}
+.fld select:focus,.fld input:focus{background:#fff;box-shadow:0 0 0 4px rgba(59,130,246,.14)}
+.btn{border-radius:10px}
+.btn-primary{background:linear-gradient(135deg,#2563EB,#4F46E5);box-shadow:0 8px 18px -8px rgba(37,99,235,.8)}
+.btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.combo-list{border-radius:12px}
+
+/* Kartu KPI */
+.scard{border-radius:16px;border:1px solid var(--ln);box-shadow:var(--shd);padding:18px 20px;
+  transition:transform .18s ease,box-shadow .18s ease}
+.scard:hover{transform:translateY(-3px);box-shadow:0 16px 30px -16px rgba(15,23,42,.28)}
+.scard::before{height:4px}
+.scard-label{font-size:11px;letter-spacing:.07em}
+.scard-value{font-size:clamp(17px,1.6vw,24px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.chart-card{border-radius:16px;border:1px solid var(--ln);box-shadow:var(--shd);padding:20px}
+.chart-title{font-weight:800;color:var(--ink)}
+.group-title{color:var(--ink);font-size:12px;letter-spacing:.08em;margin:26px 0 10px}
+.group-title::after{background:linear-gradient(90deg,var(--ln),transparent)}
+.upload-card{border-radius:16px;border:1px solid var(--ln);box-shadow:var(--shd);padding:20px}
+.drop-zone{border-radius:14px;background:#FAFBFE}
+.seg-tabs{border-radius:12px;background:#EEF2F8}
+.seg-tab{border-radius:9px;padding:7px 14px}
+.seg-tab.active{box-shadow:0 4px 10px -4px rgba(15,23,42,.25)}
+
+/* Tabel (table.dt dan table.tbl — .tbl sebelumnya TIDAK punya style) */
+.tbl-wrap{border-radius:18px;border:1px solid var(--ln);box-shadow:var(--shd)}
+.tbl-topbar{background:#fff;padding:14px 18px;border-bottom:1px solid var(--ln)}
+.tbl-topbar-info{font-weight:700;color:var(--ink)}
+table.dt,table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.dt th,table.tbl th{background:linear-gradient(180deg,#16263F,#0F1C2E);color:#B8C4D6;padding:12px 10px;text-align:left;
+  font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;position:sticky;top:0;z-index:3}
+table.tbl td{padding:11px 10px;border-bottom:1px solid #F0F3F9;vertical-align:middle}
+table.dt td{border-bottom:1px solid #F0F3F9}
+table.dt tbody tr,table.tbl tbody tr{transition:background .12s}
+table.dt tbody tr:hover td,table.tbl tbody tr:hover td{background:rgba(37,99,235,.05)}
+table.tbl tbody tr:nth-child(even) td{background:#FBFCFE}
+table.tbl tbody tr:last-child td{border-bottom:none}
+#sec-rup .tbl-wrap .tbl-scroll,#sec-realisasi .tbl-wrap .tbl-scroll{max-height:70vh;overflow:auto}
+.tbl-pagination{background:#fff;padding:12px 18px}
+.page-btn{border-radius:10px}
+.page-btn:hover:not(:disabled){background:#2563EB;border-color:#2563EB;color:#fff}
+.badge{border-radius:8px;padding:3px 9px}
+.empty-state{padding:56px 20px}
+
+/* Animasi masuk halaman */
+.section.active{animation:secIn .35s ease both}
+@keyframes secIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.section.active,.scard,.nav-link{animation:none!important;transition:none!important}}
+@media (max-width:640px){.page-hero{padding:18px;border-radius:16px}.page-hero .page-title{font-size:19px}}
 </style>
 </head>
 <body>
@@ -789,8 +889,7 @@ thead .col-sep-h{
 
   <!-- ===================== RUP ===================== -->
   <section id="sec-rup" class="section active">
-    <h1 class="page-title">Rencana Umum Pengadaan</h1>
-    <p class="page-sub">Daftar paket dari data RUP (Rencana Umum Pengadaan) yang diupload — dasar pembanding untuk realisasi & efisiensi.</p>
+    <header class="page-hero"><span class="eyebrow">Data Perencanaan</span><h1 class="page-title">Rencana Umum Pengadaan</h1><p class="page-sub">Daftar paket dari data RUP (Rencana Umum Pengadaan) yang diupload — dasar pembanding untuk realisasi & efisiensi.</p></header>
 
     <div class="filter-panel">
       <div class="filter-header" id="fh-rup">
@@ -960,8 +1059,7 @@ thead .col-sep-h{
 
   <!-- ===================== REALISASI ===================== -->
   <section id="sec-realisasi" class="section">
-    <h1 class="page-title">Data Realisasi</h1>
-    <p class="page-sub">Daftar transaksi realisasi yang diupload — hasil pencocokannya dengan RUP terlihat di menu Sandingan RUP & Analisis.</p>
+    <header class="page-hero"><span class="eyebrow">Data Transaksi</span><h1 class="page-title">Data Realisasi</h1><p class="page-sub">Daftar transaksi realisasi yang diupload — hasil pencocokannya dengan RUP terlihat di menu Sandingan RUP & Analisis.</p></header>
 
     <div class="filter-panel">
       <div class="filter-header" id="fh-real">
@@ -1080,8 +1178,7 @@ thead .col-sep-h{
 
   <!-- ===================== EFISIENSI ===================== -->
   <section id="sec-efisiensi" class="section">
-    <h1 class="page-title">Analisis</h1>
-    <p class="page-sub">Ringkasan efisiensi pengadaan — perbandingan Pagu RUP vs Nilai Kontrak per satker, metode, dan jenis pengadaan.</p>
+    <header class="page-hero"><span class="eyebrow">Analitik & Efisiensi</span><h1 class="page-title">Analisis</h1><p class="page-sub">Ringkasan efisiensi pengadaan — perbandingan Pagu RUP vs Nilai Kontrak per satker, metode, dan jenis pengadaan.</p></header>
 
     <!-- Filter Panel -->
     <div class="filter-panel">
@@ -1360,10 +1457,9 @@ thead .col-sep-h{
 
   <!-- ===================== REKAP LAPORAN ===================== -->
   <section id="sec-rekap" class="section">
-    <h1 class="page-title">Rekap Laporan Pengadaan</h1>
-    <p class="page-sub">
+    <header class="page-hero"><span class="eyebrow">Laporan Bulanan</span><h1 class="page-title">Rekap Laporan Pengadaan</h1><p class="page-sub">
       Ringkasan gaya laporan bulanan — Cara Pengadaan, Jenis Pengadaan, Metode Pemilihan, paket berjalan, dan tender selesai.
-    </p>
+    </p></header>
 
         <!-- KPI Total â€” sinkron dengan Sandingan RUP -->
     <div class="summary-grid-3" style="margin-bottom:10px">
@@ -1813,8 +1909,7 @@ thead .col-sep-h{
 
   <!-- ===================== UPLOAD ===================== -->
   <section id="sec-upload" class="section">
-    <h1 class="page-title">Upload Data Bulanan</h1>
-    <p class="page-sub">Unggah data RUP, Realisasi, dan CSV LPSE per periode bulanan — sumber utama seluruh perhitungan di dashboard ini.</p>
+    <header class="page-hero"><span class="eyebrow">Kelola Data</span><h1 class="page-title">Upload Data Bulanan</h1><p class="page-sub">Unggah data RUP, Realisasi, dan CSV LPSE per periode bulanan — sumber utama seluruh perhitungan di dashboard ini.</p></header>
 
     <!-- Token -->
     <div class="upload-card" style="margin-bottom:16px">
@@ -1996,11 +2091,10 @@ thead .col-sep-h{
 
   <!-- ===================== KUALITAS ===================== -->
   <section id="sec-kualitas" class="section">
-    <h1 class="page-title">Kualitas Data</h1>
-    <p class="page-sub">
+    <header class="page-hero"><span class="eyebrow">Audit & Matching</span><h1 class="page-title">Kualitas Data</h1><p class="page-sub">
       Pantau tingkat kecocokan (matching) antara data RUP dan Realisasi, telusuri paket yang belum
       ketemu pasangannya, dan rapikan relasi kode RUP ↔ kode paket.
-    </p>
+    </p></header>
     <div class="summary-grid-3" id="kual-kpi"></div>
 
     <!-- Filter Satker — berlaku sekaligus utk semua tab/sub-tab di bawah,
