@@ -365,19 +365,42 @@ tr.row-merged-alias{
   margin-top:4px;padding:4px 7px;border-radius:6px;
   background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:10px;line-height:1.45;
 }
-/* Rekap Laporan styling selaras Sandingan RUP */
+/* Rekap Laporan styling selaras Sandingan RUP + garis pemisah tipis rapi */
+#sec-rekap .tbl-wrap{
+  border:1px solid #CBD5E1;box-shadow:0 2px 8px rgba(15,28,46,.05);
+}
+#sec-rekap .tbl-topbar{
+  background:linear-gradient(180deg,#FFFFFF 0%,#F8FAFC 100%);
+  border-bottom:1px solid #E2E8F0;padding:11px 16px;
+}
 table.dt.rk-dt{font-size:12.5px;border-collapse:collapse;width:100%}
 table.dt.rk-dt thead th{
   background:linear-gradient(180deg,#16263E 0%,#0F1C2E 100%);
-  color:#CBD5E1;padding:10px 12px;font-size:10.5px;letter-spacing:.05em;
-  border-bottom:2px solid #1E3A5F;
+  color:#CBD5E1;padding:9px 12px;font-size:10.5px;letter-spacing:.05em;
+  border-bottom:1px solid #334155;border-right:1px solid rgba(255,255,255,.1);
 }
-table.dt.rk-dt tbody tr:nth-child(even) td{background:#FAFBFD}
+table.dt.rk-dt thead tr:last-child th{border-bottom:2px solid #1E3A5F}
+table.dt.rk-dt thead th:last-child{border-right:none}
+table.dt.rk-dt thead th.rk-grp-head{
+  text-align:center;font-size:10px;font-weight:800;letter-spacing:.08em;
+  padding:6px 10px;color:#E2E8F0;background:#1E293B;
+}
+table.dt.rk-dt thead th.rk-grp-status{background:#14362B;color:#A7F3D0}
+table.dt.rk-dt thead th.rk-grp-efi{background:#172554;color:#BFDBFE}
+table.dt.rk-dt td{
+  padding:9px 12px;border-bottom:1px solid #E2E8F0;border-right:1px solid #E2E8F0;
+  font-variant-numeric:tabular-nums;
+}
+table.dt.rk-dt td:last-child{border-right:none}
+table.dt.rk-dt td:first-child{text-align:center;background:#F8FAFC;color:#64748B;font-weight:600}
+table.dt.rk-dt tbody tr:nth-child(even) td{background:#F8FAFC}
+table.dt.rk-dt tbody tr:nth-child(even) td:first-child{background:#F1F5F9}
 table.dt.rk-dt tbody tr:hover td{background:#EFF6FF!important;transition:background .12s}
-table.dt.rk-dt td{padding:9px 12px;border-bottom:1px solid #EEF2F6;font-variant-numeric:tabular-nums}
+table.dt.rk-dt th.rk-col-sep{border-left:2px solid #475569!important}
+table.dt.rk-dt td.rk-col-sep{border-left:2px solid #94A3B8!important}
 table.dt.rk-dt tr.rk-total-row td{
-  background:linear-gradient(180deg,#F1F5F9 0%,#E2E8F0 100%)!important;
-  font-weight:800;color:#0F1C2E;border-top:2px solid #94A3B8;
+  background:linear-gradient(180deg,#EEF2FF 0%,#E2E8F0 100%)!important;
+  font-weight:800;color:#0F1C2E;border-top:2px solid #1E3A5F;
   border-bottom:none;padding:10px 12px;
 }
 .rk-link{color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s,color .15s}
@@ -1348,11 +1371,18 @@ thead .col-sep-h{
       </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
-          <thead><tr>
-            <th style="width:40px">No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th>
-            <th class="text-right">✅ Selesai</th><th class="text-right">🔄 Berjalan</th><th class="text-right">⏳ Belum</th><th class="text-right">Progress</th>
-            <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
-          </tr></thead>
+          <thead>
+            <tr>
+              <th colspan="4" class="rk-grp-head">RENCANA &amp; ANGGARAN</th>
+              <th colspan="4" class="rk-grp-head rk-grp-status rk-col-sep">PROGRES STATUS REALISASI</th>
+              <th colspan="2" class="rk-grp-head rk-grp-efi rk-col-sep">EFISIENSI (PAKET SELESAI)</th>
+            </tr>
+            <tr>
+              <th style="width:44px;text-align:center">No</th><th>Jenis Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th>
+              <th class="text-right rk-col-sep">✅ Selesai</th><th class="text-right">🔄 Berjalan</th><th class="text-right">⏳ Belum</th><th class="text-right">Progress</th>
+              <th class="text-right rk-col-sep">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
+            </tr>
+          </thead>
           <tbody id="rk-jenis-tbody"><tr><td colspan="10"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
@@ -1370,8 +1400,18 @@ thead .col-sep-h{
       </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
-          <thead><tr><th style="width:40px">No</th><th>Metode Pemilihan</th><th class="text-right">Total</th><th class="text-right">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
-            <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th></tr></thead>
+          <thead>
+            <tr>
+              <th colspan="3" class="rk-grp-head">METODE PEMILIHAN (PENYEDIA)</th>
+              <th colspan="3" class="rk-grp-head rk-grp-status rk-col-sep">STATUS PELAKSANAAN</th>
+              <th colspan="2" class="rk-grp-head rk-grp-efi rk-col-sep">EFISIENSI (SELESAI)</th>
+            </tr>
+            <tr>
+              <th style="width:44px;text-align:center">No</th><th>Metode Pemilihan</th><th class="text-right">Total</th>
+              <th class="text-right rk-col-sep">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
+              <th class="text-right rk-col-sep">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
+            </tr>
+          </thead>
           <tbody id="rk-metode-tbody"><tr><td colspan="8"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
@@ -1392,12 +1432,19 @@ thead .col-sep-h{
       </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
-          <thead><tr>
-            <th style="width:40px">No</th><th>Sumber Transaksi</th><th class="text-right">Jumlah Paket</th>
-            <th class="text-right">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
-            <th class="text-right">Pagu RUP (Rp)</th><th class="text-right">Nilai Kontrak (Rp)</th>
-            <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
-          </tr></thead>
+          <thead>
+            <tr>
+              <th colspan="3" class="rk-grp-head">KANAL REALISASI</th>
+              <th colspan="3" class="rk-grp-head rk-grp-status rk-col-sep">STATUS TRANSAKSI</th>
+              <th colspan="4" class="rk-grp-head rk-grp-efi rk-col-sep">NILAI &amp; EFISIENSI</th>
+            </tr>
+            <tr>
+              <th style="width:44px;text-align:center">No</th><th>Sumber Transaksi</th><th class="text-right">Jumlah Paket</th>
+              <th class="text-right rk-col-sep">Belum</th><th class="text-right">On Process</th><th class="text-right">Selesai</th>
+              <th class="text-right rk-col-sep">Pagu RUP (Rp)</th><th class="text-right">Nilai Kontrak (Rp)</th>
+              <th class="text-right">Efisiensi (Rp)</th><th class="text-center">% Efi</th>
+            </tr>
+          </thead>
           <tbody id="rk-transaksi-tbody"><tr><td colspan="10"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
@@ -6673,14 +6720,15 @@ async function loadRekap() {
     ]);
     if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat rekap laporan.');
     const d = res.data || {};
-    const efiCellsHtml = m => {
+    const efiCellsHtml = (m, sepFirst = false) => {
+      const sepCls = sepFirst ? ' rk-col-sep' : '';
       if (!m || !m.ada_data_efisiensi) {
-        return `<td class="text-right mono" style="color:#94A3B8;font-style:italic;font-size:11px" title="Belum ada paket Selesai di kelompok ini yang pagunya diketahui">—</td><td class="text-center" style="color:#94A3B8;font-size:11px">—</td>`;
+        return `<td class="text-right mono${sepCls}" style="color:#94A3B8;font-style:italic;font-size:11px" title="Belum ada paket Selesai di kelompok ini yang pagunya diketahui">—</td><td class="text-center" style="color:#94A3B8;font-size:11px">—</td>`;
       }
       const val = Number(m.efisiensi_selesai ?? m.efisiensi ?? 0);
       const pctVal = Number(m.persen_efisiensi_selesai ?? m.persen_efisiensi ?? 0);
       const color = val < 0 ? '#DC2626' : '#16A34A';
-      return `<td class="text-right mono" style="font-weight:700;color:${color}">${IDRf(val)}</td><td class="text-center mono" style="font-weight:700;color:${color}">${pctVal.toFixed(2)}%</td>`;
+      return `<td class="text-right mono${sepCls}" style="font-weight:700;color:${color}">${IDRf(val)}</td><td class="text-center mono" style="font-weight:700;color:${color}">${pctVal.toFixed(2)}%</td>`;
     };
     const sumEfiRow = rowsArr => {
       const pagu = rowsArr.reduce((s, r) => s + Number(r.pagu_selesai || 0), 0);
@@ -6785,7 +6833,7 @@ async function loadRekap() {
           ${r.jumlah_unmatched > 0 ? `<span title="${fmt(r.jumlah_unmatched)} transaksi realisasi belum match RUP" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.jumlah_unmatched)}</span>` : ''}
         </td>
         <td class="text-right mono" style="font-weight:600;color:#0F1C2E">${IDRf(r.nilai)}</td>
-        <td class="text-right mono">
+        <td class="text-right mono rk-col-sep">
           <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Selesai');return false" title="Lihat paket Selesai di Sandingan RUP">${fmt(r.selesai)}</a>
         </td>
         <td class="text-right mono">
@@ -6802,17 +6850,17 @@ async function loadRekap() {
             <span style="font-size:11px;color:#334155;font-weight:700;min-width:38px;text-align:right">${r.progress.toFixed(1)}%</span>
           </div>
         </td>
-        ${efiCellsHtml(r)}
+        ${efiCellsHtml(r, true)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total (Sinkron Sandingan RUP)</td>
         <td class="text-right mono"><a href="#sandingan" class="rk-link" onclick="gotoSandingan({});return false">${fmt(jTotPkt)}</a></td>
         <td class="text-right mono">${IDRf(jTotVal)}</td>
-        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#15803D" onclick="gotoSandingan({status:'Selesai'});return false">${fmt(jTotSel)}</a></td>
+        <td class="text-right mono rk-col-sep"><a href="#sandingan" class="rk-link" style="color:#15803D" onclick="gotoSandingan({status:'Selesai'});return false">${fmt(jTotSel)}</a></td>
         <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#B45309" onclick="gotoSandingan({status:'Sedang Berjalan'});return false">${fmt(jTotJln)}</a></td>
         <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#475569" onclick="gotoSandingan({status:'Belum Berproses'});return false">${fmt(jTotBlm)}</a>${jTotBtl > 0 ? ` <a href="#sandingan" style="font-size:10px;color:#DC2626;text-decoration:none" onclick="gotoSandingan({status:'Dibatalkan'});return false">(${jTotBtl} btl)</a>` : ''}</td>
         <td class="text-right" style="font-size:11.5px">${jTotProg.toFixed(1)}%</td>
-        ${efiCellsHtml(sumEfiRow(jenis))}
+        ${efiCellsHtml(sumEfiRow(jenis), true)}
       </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
     const noteEl = document.getElementById('rk-jenis-manual-note');
@@ -6832,7 +6880,7 @@ async function loadRekap() {
         <td class="text-right mono">
           <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
         </td>
-        <td class="text-right mono">
+        <td class="text-right mono rk-col-sep">
           <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>
         </td>
         <td class="text-right mono">
@@ -6841,15 +6889,15 @@ async function loadRekap() {
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sudah selesai">${fmt(r.selesai)}</a>
         </td>
-        ${efiCellsHtml(r)}
+        ${efiCellsHtml(r, true)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total (Penyedia)</td>
         <td class="text-right mono">${fmt(metode.reduce((s,r)=>s+Number(r.total||0),0))}</td>
-        <td class="text-right mono" style="color:#475569">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono rk-col-sep" style="color:#475569">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
         <td class="text-right mono" style="color:#B45309">${fmt(metode.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
         <td class="text-right mono" style="color:#15803D">${fmt(metode.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
-        ${efiCellsHtml(sumEfiRow(metode))}
+        ${efiCellsHtml(sumEfiRow(metode), true)}
       </tr>` : `<tr><td colspan="8"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
     // ── c.1) Tabel Sumber Transaksi ──
@@ -6872,7 +6920,7 @@ async function loadRekap() {
           <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}');return false" title="Klik untuk lihat semua paket sumber transaksi ${escJs(r.sumber_transaksi)}">${fmt(r.total)}</a>
           ${r.tidak_match > 0 ? `<span title="${fmt(r.tidak_match)} dari paket ini sudah ada transaksinya tapi belum berhasil dicocokkan (match) ke RUP manapun" style="display:inline-block;margin-left:4px;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:0 5px;cursor:help">⚠${fmt(r.tidak_match)}</span>` : ''}
         </td>
-        <td class="text-right mono">
+        <td class="text-right mono rk-col-sep">
           ${r.belum > 0
             ? `<a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang belum berproses">${fmt(r.belum)}</a>`
             : '<span style="color:#CBD5E1">—</span>'}
@@ -6883,17 +6931,17 @@ async function loadRekap() {
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-selesai" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Selesai');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sudah selesai">${fmt(r.selesai)}</a>
         </td>
-        <td class="text-right mono">${IDRf(r.nilai_pagu)}</td>
+        <td class="text-right mono rk-col-sep">${IDRf(r.nilai_pagu)}</td>
         <td class="text-right mono" style="color:#15803D;font-weight:600">${IDRf(r.nilai_kontrak)}</td>
         ${efiCellsHtml(r)}
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total</td>
         <td class="text-right mono">${fmt(transaksi.reduce((s,r)=>s+Number(r.total||0),0))}</td>
-        <td class="text-right mono" style="color:#475569">${fmt(transaksi.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
+        <td class="text-right mono rk-col-sep" style="color:#475569">${fmt(transaksi.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
         <td class="text-right mono" style="color:#B45309">${fmt(transaksi.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
         <td class="text-right mono" style="color:#15803D">${fmt(transaksi.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
-        <td class="text-right mono">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_pagu||0),0))}</td>
+        <td class="text-right mono rk-col-sep">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_pagu||0),0))}</td>
         <td class="text-right mono" style="color:#15803D">${IDRf(transaksi.reduce((s,r)=>s+Number(r.nilai_kontrak||0),0))}</td>
         ${efiCellsHtml(sumEfiRow(transaksi))}
       </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
