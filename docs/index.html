@@ -351,6 +351,20 @@ tr.row-override{
   padding:2px 7px;border-radius:99px;font-size:9.5px;font-weight:800;letter-spacing:.02em;
   background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;white-space:nowrap;
 }
+tr.row-merged-alias{
+  background:repeating-linear-gradient(135deg,rgba(13,148,136,.06) 0 8px,rgba(13,148,136,.11) 8px 16px)!important;
+  box-shadow:inset 3px 0 0 #0D9488;
+}
+.sand-alias-tag{
+  display:inline-flex;align-items:center;gap:3px;margin-left:5px;
+  padding:2px 7px;border-radius:99px;font-size:9.5px;font-weight:800;letter-spacing:.02em;
+  background:#CCFBF1;color:#0F766E;border:1px solid #99F6E4;cursor:pointer;white-space:nowrap;
+}
+.sand-alias-tag:hover{background:#99F6E4}
+.sand-alias-hist{
+  margin-top:4px;padding:4px 7px;border-radius:6px;
+  background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:10px;line-height:1.45;
+}
 .btn-edit-status{
   display:inline-flex;align-items:center;justify-content:center;
   width:22px;height:22px;margin-left:6px;border-radius:6px;border:1px solid #E2E8F0;
@@ -1505,6 +1519,7 @@ thead .col-sep-h{
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#CA8A04"></span>Sedang Berjalan</span>
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#CBD5E1"></span>Belum Dilaksanakan</span>
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#DC2626"></span>Dibatalkan</span>
+      <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#0D9488"></span>Digabung (Alias RUP)</span>
       <span class="sand-legend-item" style="border-left:1px solid #E2E8F0;padding-left:10px;margin-left:2px">
         <span style="display:inline-block;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;background:#FEF3C7;color:#B45309">⏳ HPS OPD</span>
         Pagu paket Sedang Berjalan masih HPS OPD (indikatif) — efisiensi baru dihitung setelah paket Selesai
@@ -5582,8 +5597,8 @@ function renderRincianSatkerInline(kodeSatker) {
       : (!paguDiketahui
           ? '<span title="Tidak bisa dihitung — pagu RUP tidak diketahui karena paket ini belum match ke RUP manapun. Isi pagu manual (menu Kualitas Data) supaya efisiensinya bisa muncul." style="font-weight:600;font-size:11px;font-style:italic">Menunggu pagu manual</span>'
           : (isBerjalan ? '<span title="Pagu masih HPS OPD (indikatif) — efisiensi baru dihitung setelah paket ini Selesai" style="font-weight:600;font-size:11px">Menunggu Selesai</span>' : '—'));
-    return `<tr class="${sandStatusClass(r.status_realisasi)}">
-        <td style="min-width:220px" title="${r.nama_paket_rup || ''}">${(r.nama_paket_rup || '—').slice(0, 70)}${(r.nama_paket_rup || '').length > 70 ? '…' : ''}</td>
+    return `<tr class="${sandStatusClass(r.status_realisasi)}${r.is_merged_alias ? ' row-merged-alias' : ''}">
+        <td style="min-width:220px" title="${r.nama_paket_rup || ''}">${(r.nama_paket_rup || '—').slice(0, 70)}${(r.nama_paket_rup || '').length > 70 ? '…' : ''}${sandAliasHistoryHtml(r)}</td>
         <td class="mono" style="color:#2563EB">${r.kode_rup || '—'}</td>
         <td>${r.metode_pengadaan_rup || r.metode_pengadaan || '—'}</td>
         <td>${r.jenis_pengadaan_rup || r.jenis_pengadaan || '—'}</td>
@@ -5865,6 +5880,59 @@ function sandStatusClass(st) {
   if (st === 'Campuran')        return 'row-berjalan'; // gabungan >1 kontrak, statusnya belum seragam
   return 'row-belum';
 }
+function sandAliasHistoryHtml(r) {
+  if (!r.is_merged_alias || !Array.isArray(r.alias_history) || !r.alias_history.length) return '';
+  const items = r.alias_history.map(a => {
+    const lama = String(a.kode_rup_lama || '');
+    const dari = lama.startsWith('PKT:') ? `Paket <b>${lama.slice(4)}</b>` : `RUP lama <b>${lama}</b>`;
+    const tgl = a.created_at ? new Date(a.created_at).toLocaleString('id-ID', { dateStyle:'medium', timeStyle:'short' }) : '';
+    return `🔗 Digabung dari ${dari} → <b>${a.kode_rup_baru}</b>${tgl ? ' · ' + tgl : ''}`;
+  }).join('<br>');
+  return `<div class="sand-alias-hist" style="cursor:pointer" title="Klik untuk detail histori penggabungan" onclick='showAliasHistoryModal(${JSON.stringify({kode_rup:r.kode_rup, kode_paket:r.kode_paket, nama_paket_rup:r.nama_paket_rup, nama_paket_realisasi:r.nama_paket_realisasi, periode:r.periode||getPeriode(), alias_history:r.alias_history}).replace(/'/g,"&#39;")})'>${items}</div>`;
+}
+
+async function showAliasHistoryModal(info) {
+  const rows = (info.alias_history || []).map((a, idx) => {
+    const lama = String(a.kode_rup_lama || '');
+    const dari = lama.startsWith('PKT:') ? `Kode Paket: <code>${lama.slice(4)}</code> (tanpa RUP)` : `Kode RUP Lama: <code>${lama}</code>`;
+    const tgl = a.created_at ? new Date(a.created_at).toLocaleString('id-ID', { dateStyle:'full', timeStyle:'short' }) : '—';
+    return `<div style="border:1px solid #99F6E4;background:#F0FDFA;border-radius:8px;padding:10px 12px;margin-bottom:8px;text-align:left">
+      <div style="font-size:12px;font-weight:700;color:#0F766E">#${idx+1} Penggabungan RUP</div>
+      <div style="font-size:12px;color:#1E293B;margin-top:4px">${dari} → Kode RUP Baru: <code>${a.kode_rup_baru}</code></div>
+      <div style="font-size:11px;color:#64748B;margin-top:3px">Waktu proses: ${tgl}</div>
+      ${S.isAdmin ? `<div style="margin-top:8px"><button type="button" onclick="confirmUnmergeAlias('${escJs(info.kode_rup)}','${escJs(lama)}','${escJs(info.kode_paket||'')}','${escJs(info.periode||getPeriode())}')" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid #FCA5A5;background:#FEF2F2;color:#DC2626;font-weight:600;cursor:pointer">✕ Lepas Penggabungan</button></div>` : ''}
+    </div>`;
+  }).join('');
+  await Swal.fire({
+    title: '🔗 Histori Penggabungan Paket',
+    html: `<div style="text-align:left;font-size:12.5px;margin-bottom:10px;color:#475569">
+             <div><b>Paket RUP:</b> ${info.nama_paket_rup || '—'}</div>
+             ${info.nama_paket_realisasi ? `<div style="margin-top:2px"><b>Realisasi:</b> ${info.nama_paket_realisasi}</div>` : ''}
+           </div>${rows}`,
+    confirmButtonText: 'Tutup',
+    confirmButtonColor: '#1E3A5F',
+    width: 540,
+  });
+}
+
+async function confirmUnmergeAlias(kode_rup, kode_rup_lama, kode_paket, periode) {
+  const conf = await Swal.fire({
+    title: 'Lepas penggabungan ini?',
+    html: `Alias <b>${kode_rup_lama} → ${kode_rup}</b> akan dihapus dan data matching akan dijalankan ulang.`,
+    icon: 'warning', showCancelButton: true,
+    confirmButtonColor: '#DC2626', confirmButtonText: 'Ya, Lepas', cancelButtonText: 'Batal',
+  });
+  if (!conf.isConfirmed) return;
+  try {
+    const res = await api({ action:'unmergeAliasPaket', token:S.adminToken, kode_rup, kode_rup_lama, kode_paket, periode });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal melepas penggabungan.');
+    Swal.fire('✅ Berhasil', res.message, 'success');
+    await loadSandingan(SAND.page || 1);
+  } catch (e) {
+    Swal.fire('❌ Gagal', e.message, 'error');
+  }
+}
+
 function sandStatusBadge(r) {
   const st = r.status_realisasi;
   let badge;
@@ -5879,6 +5947,17 @@ function sandStatusBadge(r) {
   if (r.status_dipertahankan) {
     const sd = r.status_dipertahankan;
     badge += `<span class="sand-final-tag" title="${('Sudah Selesai pada data ' + periodeLabel(sd.dari_periode) + '. Di data bulan ini tercatat: ' + (sd.status_sekarang || 'belum selesai') + '. Tetap dihitung Selesai.').replace(/"/g,'&quot;')}">↩ Selesai ${periodeLabel(sd.dari_periode).split(' ')[0]}</span>`;
+  }
+
+  // Tag "Digabung / Alias RUP" — muncul kalau paket ini hasil penggabungan dari kode RUP lama
+  if (r.is_merged_alias && Array.isArray(r.alias_history) && r.alias_history.length) {
+    const a0 = r.alias_history[0];
+    const dariLbl = String(a0.kode_rup_lama || '').startsWith('PKT:')
+      ? 'Paket ' + String(a0.kode_rup_lama).slice(4)
+      : 'RUP ' + a0.kode_rup_lama;
+    const tgl = a0.created_at ? new Date(a0.created_at).toLocaleString('id-ID') : '';
+    const tip = `Digabung dari ${dariLbl} ke RUP ${a0.kode_rup_baru}${tgl ? ' pada ' + tgl : ''}. Klik untuk lihat histori.`.replace(/"/g,'&quot;');
+    badge += `<button type="button" class="sand-alias-tag" title="${tip}" onclick='showAliasHistoryModal(${JSON.stringify({kode_rup:r.kode_rup, kode_paket:r.kode_paket, nama_paket_rup:r.nama_paket_rup, nama_paket_realisasi:r.nama_paket_realisasi, periode:r.periode||getPeriode(), alias_history:r.alias_history}).replace(/'/g,"&#39;")})'>🔗 Digabung</button>`;
   }
 
   // Tag "diubah manual" — hanya muncul kalau baris ini punya override admin
@@ -6297,7 +6376,7 @@ async function loadSandingan(page=1) {
 
     tbody.innerHTML = items.map((r, i) => {
       const rowNo      = from + i;
-      const rowClass   = sandStatusClass(r.status_realisasi) + (r.is_manual_status ? ' row-override' : '');
+      const rowClass   = sandStatusClass(r.status_realisasi) + (r.is_manual_status ? ' row-override' : '') + (r.is_merged_alias ? ' row-merged-alias' : '');
       const hasReal    = !!r.ada_realisasi;
       const isSelesai  = r.status_realisasi === 'Selesai';
       const isBerjalan = r.status_realisasi === 'Sedang Berjalan';
@@ -6360,6 +6439,7 @@ async function loadSandingan(page=1) {
                  ↳ Real: ${r.nama_paket_realisasi}
                </div>`
             : ''}
+          ${sandAliasHistoryHtml(r)}
           ${(r.kata_cocok && r.kata_cocok.length)
             ? `<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px">${r.kata_cocok.map(k =>
                 `<span title="Ditemukan di: ${k.di}" style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE">🔎 ${k.kata}</span>`).join('')}</div>`

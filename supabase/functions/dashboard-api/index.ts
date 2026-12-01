@@ -91,6 +91,7 @@ function buildActions(sql: any): Record<string, ActionEntry> {
     searchRupCandidates:       [p => manualData.searchRupCandidates(p),       false],
     searchRealisasiCandidates: [p => manualData.searchRealisasiCandidates(p), false],
     manualMatchPaket:          [p => manualData.manualMatchPaket(p),          true],
+    unmergeAliasPaket:         [p => manualData.unmergeAliasPaket(p),         true],
     splitKontrakGabungan:      [p => manualData.splitKontrakGabungan(p),      true],
     unsplitKontrakGabungan:    [p => manualData.unsplitKontrakGabungan(p),    true],
     updateSplitKontrakPagu:    [p => manualData.updateSplitKontrakPagu(p),    true],

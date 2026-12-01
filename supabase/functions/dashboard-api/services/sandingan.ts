@@ -90,11 +90,23 @@ export class SandinganService {
     const splitRows = await this.sql`SELECT kode_paket, pagu, sumber_pagu FROM kontrak_splits`;
     const splits: Record<string, any> = {};
     for (const o of splitRows) splits[o.kode_paket] = { ...o };
+    const aliasRows = await this.sql`SELECT id, kode_rup_lama, kode_rup_baru, created_at FROM kode_rup_aliases ORDER BY id ASC`;
+    const aliasesByBaru: Record<string, any[]> = {};
+    for (const a of aliasRows) {
+      const k = String(a.kode_rup_baru ?? "").trim();
+      if (!k) continue;
+      (aliasesByBaru[k] ??= []).push({
+        id: Number(a.id),
+        kode_rup_lama: String(a.kode_rup_lama ?? "").trim(),
+        kode_rup_baru: k,
+        created_at: a.created_at ?? null,
+      });
+    }
 
-    return this.compose(efi.rows, rup, efi.enums.sumber_transaksi, manualPaguSet, overrides, splits);
+    return this.compose(efi.rows, rup, efi.enums.sumber_transaksi, manualPaguSet, overrides, splits, aliasesByBaru);
   }
 
-  compose(efiRows: any[], rup: Record<string, any>, enumSumberTransaksi: string[], manualPaguSet: Set<string>, overrides: Record<string, any>, splits: Record<string, any>): any {
+  compose(efiRows: any[], rup: Record<string, any>, enumSumberTransaksi: string[], manualPaguSet: Set<string>, overrides: Record<string, any>, splits: Record<string, any>, aliasesByBaru: Record<string, any[]> = {}): any {
     const claimsByRup: Record<string, any[]> = {};
     for (const r of efiRows) {
       const parts = N.splitKodeRup(r.kode_rup ?? null);
@@ -116,7 +128,8 @@ export class SandinganService {
         [match, extra] = this.applySplits(match, rp, kr, splits);
       }
       const ov = !match ? (overrides[kr] ?? null) : null;
-      let row = this.makeRow(kr, rp, match, manualPaguSet);
+      const aliasHist = match ? (aliasesByBaru[kr] ?? null) : null;
+      let row = this.makeRow(kr, rp, match, manualPaguSet, aliasHist);
       if (ov) row = this.applyOverride(row, ov);
       rows.push(row);
       rows.push(...extra);
@@ -138,6 +151,7 @@ export class SandinganService {
         status_dipertahankan: r.status_dipertahankan ?? null,
         is_gabungan_kode_rup: false, is_realisasi_gabungan: false, is_manual_rup: false,
         is_manual_pagu: !!r.is_manual_pagu, is_manual_status: false,
+        is_merged_alias: false, alias_history: null,
         override_type: null, keterangan_override: null, is_unmatched: true,
         excluded_dari_efisiensi: !!r.excluded_dari_efisiensi,
         realisasi_list: null, jumlah_transaksi: 1,
@@ -231,9 +245,10 @@ export class SandinganService {
     return [nw, extra];
   }
 
-  private makeRow(kr: string, rup: any, m: any, manualPaguSet: Set<string>): any {
+  private makeRow(kr: string, rup: any, m: any, manualPaguSet: Set<string>, aliasHist: any[] | null = null): any {
     const primary = m && !!m._isPrimaryRup;
     const size = m?._rupGroupSize ?? 1;
+    const hasAlias = !!(m && aliasHist && aliasHist.length > 0);
     return {
       kode_rup: kr, periode: m?.periode ?? null,
       kode_satker: rup.kode_satker, nama_satker: rup.nama_satker,
@@ -256,7 +271,10 @@ export class SandinganService {
       is_realisasi_gabungan: m != null && (m.realisasi_list?.length ?? 0) > 1,
       is_manual_rup: false,
       is_manual_pagu: m ? !!m.is_manual_pagu : false,
-      is_manual_status: false, override_type: null, keterangan_override: null, is_unmatched: false,
+      is_manual_status: false,
+      is_merged_alias: hasAlias,
+      alias_history: hasAlias ? aliasHist : null,
+      override_type: null, keterangan_override: null, is_unmatched: false,
       realisasi_list: m?.realisasi_list ?? null,
       excluded_dari_efisiensi: m ? !!m.excluded_dari_efisiensi : false,
       jumlah_transaksi: !m ? 0 : (!primary ? 0 : (m.realisasi_list ? m.realisasi_list.length : 1)),

@@ -126,9 +126,11 @@ export class MatchingService {
         ORDER BY TRIM(kode_rup_lama), id DESC
       ) al
       WHERE r.periode = ${periode}
-        AND TRIM(COALESCE(r.kode_rup, '')) = al.lama
-        AND NOT EXISTS (
-          SELECT 1 FROM rup_records p WHERE p.periode = r.periode AND TRIM(p.kode_rup) = TRIM(r.kode_rup)
+        AND (
+          (TRIM(COALESCE(r.kode_rup, '')) = al.lama AND NOT EXISTS (
+            SELECT 1 FROM rup_records p WHERE p.periode = r.periode AND TRIM(p.kode_rup) = TRIM(r.kode_rup)
+          ))
+          OR (al.lama = 'PKT:' || TRIM(COALESCE(r.kode_paket, '')) AND TRIM(COALESCE(r.kode_rup, '')) = '')
         )
         AND EXISTS (
           SELECT 1 FROM rup_records p2 WHERE p2.periode = r.periode AND TRIM(p2.kode_rup) = al.kode_rup_baru

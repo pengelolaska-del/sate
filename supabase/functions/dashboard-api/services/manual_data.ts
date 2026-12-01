@@ -260,27 +260,29 @@ export class ManualDataService {
       }
     }
 
-    // Ambil kode_rup lama dari realisasi_records untuk disimpan ke kode_rup_aliases
+    // Ambil kode_rup lama dari realisasi_records untuk disimpan ke kode_rup_aliases (histori penggabungan)
     const oldRows = await this.sql`
-      SELECT DISTINCT TRIM(kode_rup) AS kode_rup
+      SELECT DISTINCT COALESCE(TRIM(kode_rup), '') AS kode_rup
       FROM realisasi_records
-      WHERE kode_paket = ${kode_paket} AND COALESCE(TRIM(kode_rup), '') <> ''`;
+      WHERE kode_paket = ${kode_paket}
+        ${targetPeriodes.length > 0 ? this.sql`AND periode = ANY(${targetPeriodes})` : this.sql``}`;
     let savedAliasFrom: string | null = null;
     for (const or of oldRows) {
       const oldKr = String(or.kode_rup ?? "").trim();
-      if (oldKr && oldKr !== kode_rup && !oldKr.includes(";")) {
-        const hasRupAsli = await this.sql`
-          SELECT 1 FROM rup_records WHERE TRIM(kode_rup) = ${oldKr} AND periode = ANY(${targetPeriodes}) LIMIT 1`;
-        // Catat alias jika kode_rup lama memang sudah berubah / tidak ada lagi di RUP periode ini
+      const aliasKey = oldKr && !oldKr.includes(";") ? oldKr : `PKT:${kode_paket}`;
+      if (aliasKey !== kode_rup) {
+        const hasRupAsli = oldKr
+          ? await this.sql`SELECT 1 FROM rup_records WHERE TRIM(kode_rup) = ${oldKr} AND periode = ANY(${targetPeriodes}) LIMIT 1`
+          : [];
         if (hasRupAsli.length === 0) {
           const existsAlias = await this.sql`
-            SELECT id FROM kode_rup_aliases WHERE TRIM(kode_rup_lama) = ${oldKr} AND TRIM(kode_rup_baru) = ${kode_rup}`;
+            SELECT id FROM kode_rup_aliases WHERE TRIM(kode_rup_lama) = ${aliasKey} AND TRIM(kode_rup_baru) = ${kode_rup}`;
           if (existsAlias.length === 0) {
             await this.sql`
               INSERT INTO kode_rup_aliases (kode_rup_lama, kode_rup_baru, created_at)
-              VALUES (${oldKr}, ${kode_rup}, NOW())`;
+              VALUES (${aliasKey}, ${kode_rup}, NOW())`;
           }
-          savedAliasFrom = oldKr;
+          savedAliasFrom = oldKr || kode_paket;
         }
       }
     }
@@ -314,9 +316,58 @@ export class ManualDataService {
     return Api.ok(
       { kode_paket, kode_rup, kode_rup_lama: savedAliasFrom, periodes: targetPeriodes, matching: lastMatch },
       savedAliasFrom
-        ? `Paket berhasil dihubungkan ke RUP ${kode_rup} (alias RUP lama ${savedAliasFrom} disimpan otomatis untuk periode berikutnya).`
+        ? `Paket berhasil dihubungkan ke RUP ${kode_rup} (histori & alias dari ${savedAliasFrom} disimpan).`
         : `Paket berhasil ditautkan ke RUP ${kode_rup} dan matching diperbarui.`
     );
+  }
+
+  async unmergeAliasPaket(p: Record<string, any>) {
+    const kode_rup = String(p.kode_rup ?? "").trim();
+    const kode_rup_lama = String(p.kode_rup_lama ?? "").trim();
+    const kode_paket = String(p.kode_paket ?? "").trim();
+    const periodeParam = String(p.periode ?? "").trim();
+
+    if (!kode_rup) throw new ApiException("kode_rup wajib diisi.");
+
+    const aliases = kode_rup_lama
+      ? await this.sql`SELECT id, kode_rup_lama, kode_rup_baru FROM kode_rup_aliases WHERE TRIM(kode_rup_baru) = ${kode_rup} AND TRIM(kode_rup_lama) = ${kode_rup_lama}`
+      : await this.sql`SELECT id, kode_rup_lama, kode_rup_baru FROM kode_rup_aliases WHERE TRIM(kode_rup_baru) = ${kode_rup}`;
+
+    const restoreVal = (rawLama: string): string | null => {
+      const s = String(rawLama ?? "").trim();
+      return !s || s.startsWith("PKT:") ? null : s;
+    };
+
+    const restoreRup = aliases.length > 0 ? restoreVal(aliases[0].kode_rup_lama) : restoreVal(kode_rup_lama);
+
+    if (aliases.length > 0) {
+      const ids = aliases.map((a: any) => a.id);
+      await this.sql`DELETE FROM kode_rup_aliases WHERE id = ANY(${ids})`;
+    }
+
+    if (kode_paket) {
+      if (periodeParam) {
+        await this.sql`UPDATE realisasi_records SET kode_rup = ${restoreRup} WHERE kode_paket = ${kode_paket} AND periode = ${periodeParam}`;
+      } else {
+        await this.sql`UPDATE realisasi_records SET kode_rup = ${restoreRup} WHERE kode_paket = ${kode_paket}`;
+      }
+    } else if (periodeParam) {
+      await this.sql`UPDATE realisasi_records SET kode_rup = ${restoreRup} WHERE TRIM(kode_rup) = ${kode_rup} AND periode = ${periodeParam}`;
+    } else {
+      await this.sql`UPDATE realisasi_records SET kode_rup = ${restoreRup} WHERE TRIM(kode_rup) = ${kode_rup}`;
+    }
+
+    const periodesToRun = periodeParam
+      ? [periodeParam]
+      : (await this.sql`SELECT DISTINCT periode FROM rup_records WHERE TRIM(kode_rup) = ${kode_rup} ORDER BY periode DESC`).map((r: any) => String(r.periode));
+
+    for (const pr of periodesToRun) {
+      await this.matching.run(pr);
+      const [th, bl] = pr.split("-").map(Number);
+      if (th && bl) await this.matching.buildAggregate(pr, bl, th);
+    }
+
+    return Api.ok({ kode_rup, restored_kode_rup: restoreRup, periodes: periodesToRun }, "Penggabungan RUP berhasil dilepas.");
   }
 
   // ── Split / Unsplit Kontrak Gabungan ─────────────────────────
