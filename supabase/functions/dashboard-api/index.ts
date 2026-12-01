@@ -17,6 +17,7 @@ import { SandinganService } from "./services/sandingan.ts";
 import { AnalisisService } from "./services/analisis.ts";
 import { RekapService } from "./services/rekap.ts";
 import { MenuNoticeService } from "./services/menu_notice.ts";
+import { ManualDataService } from "./services/manual_data.ts";
 
 // ─── Database connection ──────────────────────────────────────
 const DATABASE_URL = Deno.env.get("SUPABASE_DB_URL")
@@ -40,6 +41,7 @@ function buildActions(sql: any): Record<string, ActionEntry> {
   const analisisSvc = new AnalisisService(sql, periodes, sandinganSvc);
   const rekapSvc = new RekapService(sql, periodes, sandinganSvc);
   const menuNotice = new MenuNoticeService(sql);
+  const manualData = new ManualDataService(sql);
 
   return {
     verifyToken:        [p => auth.verify(p),                    false],
@@ -81,6 +83,16 @@ function buildActions(sql: any): Record<string, ActionEntry> {
 
     listMenuNotice:     [p => menuNotice.list(p),                false],
     saveMenuNotice:     [p => menuNotice.save(p),                true],
+
+    saveManualPagu:         [p => manualData.saveManualPagu(p),         true],
+    deleteManualPagu:       [p => manualData.deleteManualPagu(p),       true],
+    saveStatusOverride:     [p => manualData.saveStatusOverride(p),     true],
+    deleteStatusOverride:   [p => manualData.deleteStatusOverride(p),   true],
+    searchRupCandidates:    [p => manualData.searchRupCandidates(p),    false],
+    manualMatchPaket:       [p => manualData.manualMatchPaket(p),       true],
+    splitKontrakGabungan:   [p => manualData.splitKontrakGabungan(p),   true],
+    unsplitKontrakGabungan: [p => manualData.unsplitKontrakGabungan(p), true],
+    updateSplitKontrakPagu: [p => manualData.updateSplitKontrakPagu(p), true],
   };
 }
 
