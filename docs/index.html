@@ -1662,8 +1662,8 @@ table.tbl tbody tr:last-child td{border-bottom:none}
           <tbody id="rk-metode-tbody"><tr><td colspan="8"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
-      <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Berdasarkan metode pengadaan yang <b>direncanakan di RUP</b> (khusus Cara Pengadaan Penyedia). Efisiensi dihitung dari paket <b>Selesai</b> yang pagunya diketahui, konsisten dengan menu Sandingan RUP.
+      <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9;line-height:1.5">
+        Berdasarkan metode pengadaan yang <b>direncanakan di RUP</b> (khusus Cara Pengadaan Penyedia), meskipun realisasi aktualnya berpindah kanal (mis. paket rencana <b>Seleksi</b> yang terealisasi di kanal <b>Non Tender</b> tetap dihitung pada baris <b>Seleksi</b> di sini). Efisiensi dihitung dari paket <b>Selesai</b> yang pagunya diketahui, konsisten dengan menu Sandingan RUP.
       </div>
     </div>
 
@@ -1695,9 +1695,9 @@ table.tbl tbody tr:last-child td{border-bottom:none}
           <tbody id="rk-transaksi-tbody"><tr><td colspan="10"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
         </table>
       </div>
-      <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-        Berdasarkan kanal <b>realisasi aktual</b> (SPSE/sumber transaksi). Kolom <b>Belum</b> pada baris "Tender" mencakup paket rencana Tender/Seleksi yang belum terealisasi.
-        Badge <b>⚠</b> = transaksi yang belum match ke RUP (tetap dihitung agar konsisten dengan Sandingan &amp; Realisasi). Kolom <b>Efisiensi</b> hanya dari paket <b>Selesai</b> yang pagunya diketahui.
+      <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9;line-height:1.5">
+        Berdasarkan kanal <b>realisasi aktual</b> (SPSE/sumber transaksi). Baris <b>"Tender"</b> menggabungkan realisasi kanal Tender/Seleksi + paket rencana RUP Tender/Seleksi yang belum terealisasi (jika paket rencana Tender/Seleksi terealisasi via kanal lain mis. Non Tender, maka masuk ke baris Non Tender).
+        Badge <b>⚠</b> = transaksi belum match ke RUP (konsisten dgn Sandingan &amp; Realisasi). Kolom <b>Efisiensi</b> hanya dari paket <b>Selesai</b> yang pagunya diketahui.
       </div>
     </div>
 
@@ -2105,7 +2105,20 @@ table.tbl tbody tr:last-child td{border-bottom:none}
               <option value="belum">⚠️ Masih Tercampur di Data Valid</option>
             </select>
           </div>
-          <div class="fld" style="grid-column:span 2">
+          <div class="fld">
+            <label>Metode Pengadaan (RUP)</label>
+            <select id="gab-metode" onchange="applyGab()">
+              <option value="">Semua Metode</option>
+              <option>E-Purchasing</option>
+              <option>Pengadaan Langsung</option>
+              <option>Tender</option>
+              <option>Penunjukan Langsung</option>
+              <option>Seleksi</option>
+              <option>Swakelola</option>
+              <option>Dikecualikan</option>
+            </select>
+          </div>
+          <div class="fld">
             <label>Cari Nama Paket / Kode RUP / Penyedia</label>
             <input id="gab-search" type="text" placeholder="Nama paket, kode RUP, atau penyedia..." onkeydown="if(event.key==='Enter')applyGab()"/>
           </div>
@@ -3218,6 +3231,12 @@ document.getElementById('g-tahun').addEventListener('change', onPeriodChange);
 document.getElementById('g-bulan').addEventListener('change', onPeriodChange);
 
 function onPeriodChange() {
+  ['sand-sumber','sand-transaksi'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) delete el.dataset.enumsLoaded;
+  });
+  COMBO_DATA['sand-satker'] = null;
+  COMBO_DATA['gab-satker'] = null;
   const active = document.querySelector('.nav-link.active')?.dataset.s;
   if      (active==='rup')        loadRUP(1);
   else if (active==='realisasi')  loadReal(1);
@@ -6801,7 +6820,28 @@ const filterSandByMetode    = (metode, statusPaket)         => gotoSandingan({ m
 const filterSandByTransaksi = (transaksi, statusPaket)      => gotoSandingan({ transaksi, status: statusPaket });
 // Shortcut "cari kasus 1 kode RUP dipakai banyak kontrak" utk metode
 // tertentu — dipakai tombol cepat di panel filter Sandingan RUP.
-const filterSandGabungan     = (metode) => gotoSandingan({ metode, hanya_gabungan: true });
+async function gotoGabungan(f = {}) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-gabungan')?.classList.add('active');
+  document.querySelector('[data-s="gabungan"]')?.classList.add('active');
+  try { history.replaceState(null, '', '#gabungan'); } catch (_) {}
+  comboClear('gab-satker');
+  COMBO_APPLIED['gab-satker'] = '';
+  ['gab-status-pisah','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ensureSelectOption('gab-metode', f.metode || '');
+  GAB.f = {
+    kode_satker: '',
+    gab_status_pisah: '',
+    metode_pengadaan: f.metode || '',
+    search: '',
+  };
+  await loadGabungan(1);
+  document.getElementById('sec-gabungan')?.scrollIntoView({ behavior:'smooth' });
+}
+const filterSandGabungan = (metode) => GAB.autoSeparate
+  ? gotoGabungan({ metode })
+  : gotoSandingan({ metode, hanya_gabungan: true });
 
 function escJs(s) { return String(s||'').replace(/'/g, "\\'"); }
 
@@ -6871,7 +6911,13 @@ async function loadSandingan(page=1) {
 
     // ── KPI summary ──
     const st = d.summary || {};
-    updateGabunganIndicators(SAND.autoSeparateGabungan, st.total_dipisah || 0, st.total_gabungan_valid || 0);
+    updateGabunganIndicators(
+      SAND.autoSeparateGabungan,
+      st.total_dipisah || 0,
+      st.total_gabungan_valid || 0,
+      st.total_dipisah_global ?? st.total_dipisah ?? 0,
+      st.total_gabungan_valid_global ?? st.total_gabungan_valid ?? 0
+    );
     // "Total Paket RUP" HARUS pakai total_paket_rup (murni dari data RUP),
     // BUKAN d.total — d.total termasuk baris "orphan" (transaksi realisasi
     // yg belum match ke RUP manapun), yang kalau dipakai bisa membuat angka
@@ -6941,15 +6987,21 @@ async function loadSandingan(page=1) {
 
     renderSandStatusNotice(d.notif_status, bulan ? tahun + '-' + bulan : '');
 
-    // ── Dropdown Satuan Kerja & Sumber Dana (populate sekali) ──
+    // ── Dropdown Satuan Kerja, Sumber Dana & Sumber Transaksi ──
     if (d.enums?.satker && !COMBO_DATA['sand-satker']) {
       fillSatker('sand-satker', d.enums.satker, f.kode_satker);
     }
-    if (d.enums?.sumber && document.getElementById('sand-sumber').options.length <= 1) {
+    const srcSel = document.getElementById('sand-sumber');
+    if (d.enums?.sumber && srcSel && srcSel.dataset.enumsLoaded !== '1') {
       fillSelect('sand-sumber', d.enums.sumber, f.sumber_dana, 'Semua');
+      if (f.sumber_dana) ensureSelectOption('sand-sumber', f.sumber_dana);
+      srcSel.dataset.enumsLoaded = '1';
     }
-    if (d.enums?.sumber_transaksi && document.getElementById('sand-transaksi').options.length <= 1) {
+    const trxSel = document.getElementById('sand-transaksi');
+    if (d.enums?.sumber_transaksi && trxSel && trxSel.dataset.enumsLoaded !== '1') {
       fillSelect('sand-transaksi', d.enums.sumber_transaksi, f.sumber_transaksi, 'Semua');
+      if (f.sumber_transaksi) ensureSelectOption('sand-transaksi', f.sumber_transaksi);
+      trxSel.dataset.enumsLoaded = '1';
     }
 
     // ── Info pagination ──
@@ -7161,19 +7213,21 @@ const GAB = {
   f: {},
 };
 
-function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0) {
+function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0, totalDipisahGlobal = null, totalGabValidGlobal = null) {
   GAB.autoSeparate = !!autoSep;
+  const gDipisah = totalDipisahGlobal !== null ? totalDipisahGlobal : totalDipisah;
+  const gGabValid = totalGabValidGlobal !== null ? totalGabValidGlobal : totalGabValid;
 
-  // Sidebar badge
+  // Sidebar badge (selalu pakai jumlah global periode aktif agar tidak jadi 0 saat Sandingan difilter)
   const navBadge = document.getElementById('nav-gabungan-badge');
   if (navBadge) {
-    const badgeCount = totalDipisah > 0 ? totalDipisah : totalGabValid;
+    const badgeCount = gDipisah > 0 ? gDipisah : gGabValid;
     if (badgeCount > 0) {
       navBadge.style.display = '';
       navBadge.textContent = fmt(badgeCount);
-      navBadge.title = totalDipisah > 0
-        ? `${totalDipisah} paket gabungan dipisahkan dari data valid`
-        : `${totalGabValid} paket gabungan belum dipisahkan`;
+      navBadge.title = gDipisah > 0
+        ? `${gDipisah} paket gabungan dipisahkan dari data valid pada periode ini`
+        : `${gGabValid} paket gabungan belum dipisahkan pada periode ini`;
     } else {
       navBadge.style.display = 'none';
     }
@@ -7200,11 +7254,14 @@ function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0) 
   const noticeText = document.getElementById('sand-gabungan-notice-text');
   const noticeToggleBtn = document.getElementById('sand-gab-notice-toggle-btn');
   if (notice && noticeText) {
-    if (totalDipisah > 0 || GAB.autoSeparate) {
+    if (gDipisah > 0 || GAB.autoSeparate) {
       notice.style.display = '';
+      const infoJumlah = totalDipisah === gDipisah
+        ? `Sebanyak <b>${fmt(gDipisah)}</b> paket penggabungan multi-kontrak dipisahkan ke menu <b>Paket Gabungan</b> agar data efisiensi valid pada Sandingan RUP &amp; Rekap tetap bersih.`
+        : `Sebanyak <b>${fmt(gDipisah)}</b> paket penggabungan multi-kontrak pada periode ini dipisahkan ke menu <b>Paket Gabungan</b> (${fmt(totalDipisah)} pada filter aktif saat ini).`;
       noticeText.innerHTML = GAB.autoSeparate
-        ? `🔗 <b>Mode Pemisahan Otomatis Aktif:</b> Sebanyak <b>${fmt(totalDipisah)}</b> paket penggabungan multi-kontrak dipisahkan ke menu <b>Paket Gabungan</b> agar data efisiensi valid pada Sandingan RUP &amp; Rekap tetap bersih.`
-        : `🔗 Terdapat <b>${fmt(totalDipisah)}</b> paket penggabungan yang dipindahkan manual ke menu <b>Paket Gabungan</b> dan dikeluarkan dari data valid.`;
+        ? `🔗 <b>Mode Pemisahan Otomatis Aktif:</b> ${infoJumlah}`
+        : `🔗 ${infoJumlah}`;
       if (noticeToggleBtn) {
         noticeToggleBtn.style.display = GAB.autoSeparate ? '' : 'none';
       }
@@ -7332,13 +7389,14 @@ function applyGab() {
   GAB.f = {
     kode_satker: v('gab-satker'),
     gab_status_pisah: v('gab-status-pisah'),
+    metode_pengadaan: v('gab-metode'),
     search: v('gab-search'),
   };
   loadGabungan(1);
 }
 function resetGab() {
   comboClear('gab-satker');
-  ['gab-status-pisah','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['gab-status-pisah','gab-metode','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   GAB.f = {};
   loadGabungan(1);
 }
@@ -7370,6 +7428,7 @@ async function loadGabungan(page=1) {
       periode: bulan ? tahun + '-' + bulan : undefined,
       gabungan_mode: 'only',
       gab_status_pisah: f.gab_status_pisah || undefined,
+      metode_pengadaan: f.metode_pengadaan || undefined,
       kode_satker: f.kode_satker || undefined,
       search: f.search || undefined,
       page,
@@ -7381,7 +7440,13 @@ async function loadGabungan(page=1) {
 
     GAB.total = d.total || 0;
     GAB.totalPages = d.total_pages || 1;
-    updateGabunganIndicators(!!d.auto_separate_gabungan, st.total_dipisah || 0, st.total_gabungan_valid || 0);
+    updateGabunganIndicators(
+      !!d.auto_separate_gabungan,
+      st.total_dipisah || 0,
+      st.total_gabungan_valid || 0,
+      st.total_dipisah_global ?? st.total_dipisah ?? 0,
+      st.total_gabungan_valid_global ?? st.total_gabungan_valid ?? 0
+    );
 
     document.getElementById('gab-kpi-total').textContent = fmt(st.total_gabungan_all ?? st.total_paket_rup ?? 0);
     document.getElementById('gab-kpi-dipisah').textContent = fmt(st.total_dipisah || 0);
@@ -7700,7 +7765,7 @@ async function loadRekap() {
           <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
         </td>
         <td class="text-right mono rk-col-sep">
-          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>
+          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sedang berjalan">${fmt(r.on_process)}</a>
@@ -7742,7 +7807,7 @@ async function loadRekap() {
         <td class="text-right mono rk-col-sep">
           ${r.belum > 0
             ? `<a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang belum berproses">${fmt(r.belum)}</a>`
-            : '<span style="color:#CBD5E1">—</span>'}
+            : '<span style="color:#CBD5E1">—</span>'}${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sedang berjalan">${fmt(r.on_process)}</a>

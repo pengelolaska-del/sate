@@ -23,6 +23,10 @@ export class SandinganService {
     const base = await this.buildRows(periode, tahun);
     let rows = base.rows;
 
+    const totalGabunganAllGlobal = rows.filter((r: any) => r.is_realisasi_gabungan || r.is_gabungan_dipisah).length;
+    const totalDipisahGlobal = rows.filter((r: any) => r.is_gabungan_dipisah).length;
+    const totalGabunganValidGlobal = rows.filter((r: any) => r.is_realisasi_gabungan && !r.is_gabungan_dipisah).length;
+
     const satkers = N.satkerList(p.kode_satker ?? null);
     if (satkers.length > 0) rows = rows.filter((r: any) => satkers.includes(String(r.kode_satker)));
     for (const [param, field] of [["metode_pengadaan", "metode_pengadaan_rup"], ["jenis_pengadaan", "jenis_pengadaan_rup"], ["sumber_dana", "sumber_dana"]] as const) {
@@ -68,8 +72,11 @@ export class SandinganService {
     const summary = {
       ...this.summarize(rows, totalGabungan),
       total_dipisah: totalDipisah,
+      total_dipisah_global: totalDipisahGlobal,
       total_gabungan_all: totalGabunganAll,
+      total_gabungan_all_global: totalGabunganAllGlobal,
       total_gabungan_valid: totalGabunganValid,
+      total_gabungan_valid_global: totalGabunganValidGlobal,
     };
     rows = this.collapseGroups(rows);
 
