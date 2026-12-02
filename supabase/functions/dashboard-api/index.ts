@@ -99,6 +99,10 @@ function buildActions(sql: any): Record<string, ActionEntry> {
     listManualRUP:             [p => manualData.listManualRUP(p),             false],
     addManualRUP:              [p => manualData.addManualRUP(p),              true],
     deleteManualRUP:           [p => manualData.deleteManualRUP(p),           true],
+    getGabunganConfig:         [p => manualData.getGabunganConfig(p),         false],
+    saveGabunganConfig:        [p => manualData.saveGabunganConfig(p),        true],
+    moveToGabungan:            [p => manualData.moveToGabungan(p),            true],
+    restoreFromGabungan:       [p => manualData.restoreFromGabungan(p),       true],
   };
 }
 

@@ -656,6 +656,12 @@ thead .col-sep-h{
     Sandingan RUP
   </a>
 
+  <a class="nav-link" href="#gabungan" data-s="gabungan">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+    Paket Gabungan
+    <span id="nav-gabungan-badge" class="seg-tab-badge" style="margin-left:auto;background:#3730A3;color:#EEF2FF;display:none">0</span>
+  </a>
+
   <a class="nav-link" href="#efisiensi" data-s="efisiensi">
     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
     Analisis
@@ -1586,7 +1592,7 @@ thead .col-sep-h{
              dgn Metode Pengadaan di atas (mis. pilih "Pengadaan Langsung")
              utk cari kasus itu khusus di metode tsb, lalu dikoreksi lewat
              tombol "✎ Edit" di kolom Penyedia tabel bawah. -->
-        <div style="display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#3730A3;cursor:pointer;width:fit-content">
             <input type="checkbox" id="sand-hanya-gabungan" onchange="applySand()" style="cursor:pointer"/>
             🔗 Hanya kode RUP dipakai banyak kontrak <span id="sand-gabungan-count" class="seg-tab-badge" style="margin-left:2px"></span>
@@ -1594,6 +1600,13 @@ thead .col-sep-h{
           <button type="button" class="btn" style="font-size:11px;padding:5px 10px"
             title="Filter cepat: kasus kode RUP dipakai banyak kontrak khusus metode Pengadaan Langsung"
             onclick="filterSandGabungan('Pengadaan Langsung')">⚡ Cek di Pengadaan Langsung</button>
+          <button type="button" id="sand-auto-sep-btn" class="btn" style="font-size:11px;padding:5px 11px;border:1px solid #C7D2FE;background:#EEF2FF;color:#3730A3;font-weight:700"
+            onclick="toggleAutoSeparateFromSandingan()">
+            📤 Pisahkan Semua Penggabungan ke Menu Tersendiri
+          </button>
+          <a href="#gabungan" onclick="loadSection('gabungan');return false" style="font-size:11.5px;font-weight:700;color:#4338CA;text-decoration:none;padding:4px 9px;border-radius:7px;background:#F5F3FF;border:1px solid #DDD6FE">
+            🔗 Buka Menu Paket Gabungan →
+          </a>
         </div>
         <div id="sand-transaksi-belum-warn" style="display:none;margin-top:10px;padding:9px 12px;font-size:11.5px;color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px">
           ⚠️ Kombinasi filter <b>Sumber Transaksi</b> + <b>Status Belum Berproses</b> akan selalu kosong — paket yang belum ada realisasinya memang belum punya Sumber Transaksi apapun.
@@ -1630,6 +1643,17 @@ thead .col-sep-h{
         <button type="button" class="btn btn-ghost" style="font-size:11px;padding:3px 10px;white-space:nowrap" onclick="toggleSandStatusNotice()" id="sand-status-notice-btn">Lihat daftar</button>
       </div>
       <div id="sand-status-notice-list" style="display:none;margin-top:10px;max-height:260px;overflow:auto;background:#fff;border:1px solid #FED7AA;border-radius:8px"></div>
+    </div>
+
+    <!-- Banner Paket Gabungan yang dipisahkan -->
+    <div id="sand-gabungan-notice" style="display:none;margin:10px 0;padding:10px 14px;font-size:12px;color:#3730A3;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div id="sand-gabungan-notice-text" style="line-height:1.5"></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <a href="#gabungan" onclick="loadSection('gabungan');return false" class="btn" style="font-size:11px;padding:4px 11px;background:#3730A3;color:#fff;text-decoration:none;border-radius:7px;font-weight:700">🔗 Lihat Menu Paket Gabungan</a>
+          <button type="button" id="sand-gab-notice-toggle-btn" class="btn btn-ghost" style="font-size:11px;padding:4px 10px;border:1px solid #C7D2FE" onclick="toggleAutoSeparateFromSandingan()">Nonaktifkan Pemisahan Otomatis</button>
+        </div>
+      </div>
     </div>
 
     <!-- KPI Summary -->
@@ -1773,6 +1797,160 @@ thead .col-sep-h{
     <!-- Tabel Rekap per Satker / Rincian per Satker (mode: rekap / rincian) -->
     <div class="tbl-wrap" id="sand-alt-view" style="display:none">
       <div class="empty-state"><div class="spin"></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== PAKET GABUNGAN ===================== -->
+  <section id="sec-gabungan" class="section">
+    <h1 class="page-title">Paket Gabungan (Multi-Kontrak)</h1>
+    <p class="page-sub">
+      Menu khusus untuk menampung paket dengan <b>1 Kode RUP dipakai beberapa kontrak sekaligus</b> (<span style="color:#3730A3;font-weight:700">🔗 N Kontrak</span>)
+      atau paket gabungan yang dipindahkan manual agar perhitungan efisiensi pada menu <b>Sandingan RUP</b> dan <b>Rekap Laporan</b> tetap valid &amp; bersih.
+    </p>
+
+    <!-- Pengaturan / Opsi Pemisahan -->
+    <div id="gab-control-card" style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <span style="font-size:13px;font-weight:800;color:#1E1B4B">Opsi Pemisahan Otomatis Paket Gabungan</span>
+          <span id="gab-auto-status-badge" class="badge" style="background:#E2E8F0;color:#475569">Memuat...</span>
+        </div>
+        <div style="font-size:11.5px;color:#4338CA;line-height:1.45">
+          Saat diaktifkan, seluruh paket <b>🔗 N Kontrak</b> otomatis dipindahkan ke menu ini dan dikeluarkan dari perhitungan valid Sandingan RUP &amp; Rekap Laporan. Anda tetap bisa mengedit relasi atau memisahkan per kontrak di bawah.
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" id="gab-auto-toggle-btn" class="btn btn-primary" style="font-size:12px;padding:8px 14px" onclick="toggleAutoSeparateGabungan()">
+          ⏳ Memuat status...
+        </button>
+        <a href="#sandingan" onclick="loadSection('sandingan');return false" class="btn btn-ghost" style="font-size:12px;padding:8px 12px;background:#fff;border:1px solid #CBD5E1;text-decoration:none;color:#1E3A5F;font-weight:600">
+          ← Kembali ke Sandingan RUP
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter Paket Gabungan -->
+    <div class="filter-panel" style="margin-bottom:14px">
+      <div class="filter-header" id="fh-gab">
+        <div>
+          <div class="filter-title">Filter Paket Gabungan</div>
+          <div class="filter-sub">Saring berdasarkan Satker, status pemisahan, atau kata kunci</div>
+        </div>
+        <svg class="filter-chevron open" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <div class="filter-body" id="fb-gab">
+        <div class="filter-grid">
+          <div class="fld" style="grid-column:span 2">
+            <label>Satuan Kerja / OPD</label>
+            <div class="combo">
+              <input type="text" class="combo-search" id="gab-satker-q" placeholder="Ketik untuk cari satuan kerja..." autocomplete="off"
+                     onfocus="comboOpen('gab-satker')" oninput="comboFilter('gab-satker')" onblur="comboBlurClose('gab-satker')">
+              <input type="hidden" id="gab-satker">
+              <div class="combo-list hidden" id="gab-satker-list"></div>
+            </div>
+            <div class="combo-chips" id="gab-satker-chips"></div>
+          </div>
+          <div class="fld">
+            <label>Status Pemisahan</label>
+            <select id="gab-status-pisah" onchange="applyGab()">
+              <option value="">Semua Paket Gabungan</option>
+              <option value="dipisah">📦 Sudah Dipisahkan dari Data Valid</option>
+              <option value="belum">⚠️ Masih Tercampur di Data Valid</option>
+            </select>
+          </div>
+          <div class="fld" style="grid-column:span 2">
+            <label>Cari Nama Paket / Kode RUP / Penyedia</label>
+            <input id="gab-search" type="text" placeholder="Nama paket, kode RUP, atau penyedia..." onkeydown="if(event.key==='Enter')applyGab()"/>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="applyGab()">🔍 Terapkan Filter</button>
+          <button class="btn btn-ghost btn-icon" onclick="resetGab()" title="Reset filter">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Paket Gabungan -->
+    <div class="kpi-grid-4" style="margin-bottom:14px">
+      <div class="scard" style="border-left:4px solid #4338CA">
+        <div class="scard-label">Total Paket Gabungan</div>
+        <div class="scard-value" id="gab-kpi-total">—</div>
+        <div class="scard-sub">1 Kode RUP multi-kontrak / dipindah</div>
+      </div>
+      <div class="scard" style="border-left:4px solid #7C3AED;background:#FAF5FF">
+        <div class="scard-label" style="color:#6D28D9">Dipisahkan dari Data Valid</div>
+        <div class="scard-value" id="gab-kpi-dipisah" style="color:#5B21B6">—</div>
+        <div class="scard-sub" id="gab-kpi-dipisah-sub">—</div>
+      </div>
+      <div class="scard">
+        <div class="scard-label">Total Pagu RUP Gabungan</div>
+        <div class="scard-value" id="gab-kpi-pagu">—</div>
+        <div class="scard-sub">Pagu tercatat pada RUP</div>
+      </div>
+      <div class="scard green">
+        <div class="scard-label">Total Nilai Kontrak Gabungan</div>
+        <div class="scard-value" id="gab-kpi-kontrak">—</div>
+        <div class="scard-sub">Akumulasi nilai kontrak realisasi</div>
+      </div>
+    </div>
+
+    <!-- Tabel Paket Gabungan -->
+    <div class="tbl-wrap">
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" id="gab-tbl-info">—</span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#64748B;font-weight:600">
+            Tampilkan
+            <select id="gab-per-page" onchange="changeGabPerPage(this.value)"
+              style="border:1px solid #E2E8F0;border-radius:6px;padding:4px 8px;font-size:11.5px;font-family:inherit;outline:none;cursor:pointer">
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+            </select>
+            / halaman
+          </label>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="pageGab(-1)" id="gab-prev">‹ Prev</button>
+          <span id="gab-pg-num" style="font-size:11.5px;color:#64748B;min-width:70px;text-align:center">—</span>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="pageGab(1)" id="gab-next">Next ›</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="dt tbl-compact" id="t-gab">
+          <thead>
+            <tr>
+              <th class="col-rupno">#</th>
+              <th class="col-satker">Satker / OPD</th>
+              <th class="col-paket">Nama Paket (RUP) &amp; Status Pemisahan</th>
+              <th class="col-koderup">Kode RUP</th>
+              <th class="col-metode">Metode</th>
+              <th class="col-jenis">Jenis</th>
+              <th class="col-pagu">Pagu RUP (Rp)</th>
+              <th class="col-sep col-sep-h"></th>
+              <th class="col-reals">Status</th>
+              <th class="col-penyedia" style="min-width:140px">Penyedia &amp; Rincian Kontrak</th>
+              <th class="col-kontrak">Nilai Kontrak (Rp)</th>
+              <th class="col-efi">Selisih (Rp)</th>
+              <th style="min-width:130px;text-align:center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="gab-tbody">
+            <tr><td colspan="13">
+              <div class="empty-state">
+                <div class="empty-icon">🔗</div>
+                <p>Memuat daftar paket penggabungan...</p>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-pagination">
+        <span class="tbl-pagination-info" id="gab-pg-info"></span>
+        <button class="page-btn" onclick="pageGab(-1)">‹</button>
+        <span class="page-num" id="gab-pg-num2"></span>
+        <button class="page-btn" onclick="pageGab(1)">›</button>
+      </div>
     </div>
   </section>
 
@@ -2747,6 +2925,7 @@ async function loadSection(name, skipNav=false) {
   if      (name==='rup')       await loadRUP(1);
   else if (name==='realisasi') await loadReal(1);
   else if (name==='sandingan') await loadSandingan(1);
+  else if (name==='gabungan')  await loadGabungan(1);
   else if (name==='efisiensi') { await loadEfisiensi(); await loadEfiExcludeChecklist(); fillCompareSelects(); }
   else if (name==='rekap')     await loadRekap();
   else if (name==='kualitas')  await loadKualitas();
@@ -2760,7 +2939,7 @@ async function loadSection(name, skipNav=false) {
 // tombol. Klik kiri normal tetap SPA (tidak reload halaman) karena
 // hashchange tidak memicu reload, cuma event ini.
 // ============================================================
-const VALID_PAGES = ['rup','realisasi','sandingan','efisiensi','rekap','upload','kualitas'];
+const VALID_PAGES = ['rup','realisasi','sandingan','gabungan','efisiensi','rekap','upload','kualitas'];
 function pageFromHash() {
   const h = location.hash.replace('#','');
   return VALID_PAGES.includes(h) ? h : null;
@@ -2799,6 +2978,7 @@ function onPeriodChange() {
   else if (active==='realisasi')  loadReal(1);
   else if (active==='efisiensi')  loadEfisiensi();
   else if (active==='sandingan')  loadSandingan(1);
+  else if (active==='gabungan')   loadGabungan(1);
   else if (active==='rekap')      loadRekap();
 }
 
@@ -2816,6 +2996,7 @@ initFilterToggle('fh-rup',  'fb-rup');
 initFilterToggle('fh-real', 'fb-real');
 initFilterToggle('fh-efi', 'fb-efi');
 initFilterToggle('fh-cmp', 'fb-cmp');
+initFilterToggle('fh-gab', 'fb-gab');
 
 // Enter key search
 ['rup-kode','rup-nama'].forEach(id => document.getElementById(id).addEventListener('keydown', e => e.key==='Enter' && applyRUP()));
@@ -4249,12 +4430,15 @@ async function confirmMatchRup(kode_rup) {
     // fallback ke deteksi section aktif seperti sebelumnya kalau tidak diisi.
     if (ctx.refreshView === 'sandingan' && typeof loadSandingan === 'function') {
       await loadSandingan(SAND.page || 1);
+    } else if (ctx.refreshView === 'gabungan' && typeof loadGabungan === 'function') {
+      await loadGabungan(GAB.page || 1);
     } else {
       await refreshUnmatchedGroupList();
       const active = document.querySelector('.nav-link.active')?.dataset.s;
       if (active === 'efisiensi' && typeof loadEfisiensi === 'function') loadEfisiensi();
       else if (active === 'kualitas' && typeof loadKualitas === 'function') loadKualitas();
       else if (active === 'sandingan' && typeof loadSandingan === 'function') loadSandingan(SAND.page || 1);
+      else if (active === 'gabungan' && typeof loadGabungan === 'function') loadGabungan(GAB.page || 1);
     }
   } catch(e) {
     Swal.fire('❌ Gagal', e.message, 'error');
@@ -4264,7 +4448,7 @@ async function confirmMatchRup(kode_rup) {
 // ── "✂ Split Kontrak" — memisahkan 1 kontrak dari grup "kode RUP dipakai
 // banyak kontrak" supaya py Pagu sendiri (dari data CSV LPSE yg pernah
 // diupload, atau diisi manual). Lihat handleSplitKontrakGabungan (Code.gs).
-async function splitKontrakGabungan(periode, kode_paket, kode_rup) {
+async function splitKontrakGabungan(periode, kode_paket, kode_rup, refreshView='sandingan') {
   const conf = await Swal.fire({
     title: 'Pisahkan kontrak ini?',
     html: `Kontrak <b>${escJs(kode_paket)}</b> akan dipisah dari grup gabungan kode RUP <b>${escJs(kode_rup)}</b> dan ditampilkan sbg baris sendiri — Pagu-nya diambil dari data CSV LPSE yang pernah diupload (kalau belum ketemu, Pagu jadi 0 dan bisa diisi manual).`,
@@ -4276,7 +4460,8 @@ async function splitKontrakGabungan(periode, kode_paket, kode_rup) {
     const res = await api({ action:'splitKontrakGabungan', token: S.adminToken, periode, kode_paket, kode_rup });
     if (res.status !== 'success') throw new Error(res.message || 'Gagal memisahkan kontrak.');
     Swal.fire('✅ Berhasil', res.message, 'success');
-    await loadSandingan(SAND.page || 1);
+    if (refreshView === 'gabungan' && typeof loadGabungan === 'function') await loadGabungan(GAB.page || 1);
+    else await loadSandingan(SAND.page || 1);
   } catch(e) {
     Swal.fire('❌ Gagal', e.message, 'error');
   }
@@ -4295,7 +4480,9 @@ async function unsplitKontrak(kode_paket) {
     const res = await api({ action:'unsplitKontrakGabungan', token: S.adminToken, kode_paket });
     if (res.status !== 'success') throw new Error(res.message || 'Gagal menggabungkan kembali.');
     Swal.fire('✅ Berhasil', res.message, 'success');
-    await loadSandingan(SAND.page || 1);
+    const active = document.querySelector('.nav-link.active')?.dataset.s;
+    if (active === 'gabungan' && typeof loadGabungan === 'function') await loadGabungan(GAB.page || 1);
+    else await loadSandingan(SAND.page || 1);
   } catch(e) {
     Swal.fire('❌ Gagal', e.message, 'error');
   }
@@ -6414,9 +6601,11 @@ async function loadSandingan(page=1) {
 
     SAND.total      = d.total      || 0;
     SAND.totalPages = d.total_pages || 1;
+    SAND.autoSeparateGabungan = !!d.auto_separate_gabungan;
 
     // ── KPI summary ──
     const st = d.summary || {};
+    updateGabunganIndicators(SAND.autoSeparateGabungan, st.total_dipisah || 0, st.total_gabungan_valid || 0);
     // "Total Paket RUP" HARUS pakai total_paket_rup (murni dari data RUP),
     // BUKAN d.total — d.total termasuk baris "orphan" (transaksi realisasi
     // yg belum match ke RUP manapun), yang kalau dipakai bisa membuat angka
@@ -6561,7 +6750,7 @@ async function loadSandingan(page=1) {
         </td>
         <td class="col-paket" style="font-size:11.5px">
           ${r.is_unmatched ? `<span title="Paket ini sudah ada transaksi/realisasinya, tapi gagal dicocokkan (match) ke paket RUP manapun.${paguDiketahui ? ' Pagu sudah diisi manual oleh admin.' : ' Pagu RUP-nya jadi tidak diketahui & tidak ikut dihitung ke Efisiensi sampai diisi manual.'}" style="display:inline-block;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:1px 7px;margin-bottom:3px">⚠ Belum Match ke RUP</span><br>` : ''}
-          ${r.is_realisasi_gabungan ? `<span title="1 kode RUP ini dipakai oleh ${r.realisasi_list.length} realisasi/kontrak terpisah — Pagu RUP dihitung sekali, Nilai Kontrak = jumlah semuanya. Lihat rincian di kolom Penyedia." style="display:inline-block;font-size:9.5px;font-weight:700;color:#3730A3;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:99px;padding:1px 7px;margin-bottom:3px">🔗 ${r.realisasi_list.length} Kontrak</span><br>` : ''}
+          ${r.is_realisasi_gabungan ? `<span title="1 kode RUP ini dipakai oleh ${r.realisasi_list.length} realisasi/kontrak terpisah — Pagu RUP dihitung sekali, Nilai Kontrak = jumlah semuanya. Lihat rincian di kolom Penyedia." style="display:inline-block;font-size:9.5px;font-weight:700;color:#3730A3;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:99px;padding:1px 7px;margin-bottom:3px">🔗 ${r.realisasi_list.length} Kontrak</span>${S.isAdmin && !r.is_gabungan_dipisah ? `<button type="button" title="Pindahkan paket penggabungan ini ke menu Paket Gabungan agar terpisah dari data valid" onclick="moveRowToGabungan('${escJs(r.kode_rup)}','${escJs(r.nama_paket_rup||'')}', 'sandingan')" style="display:inline-block;margin:0 0 3px 5px;font-size:9.5px;font-weight:700;color:#6D28D9;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:99px;padding:1px 7px;cursor:pointer">📤 Pindah ke Paket Gabungan</button>` : ''}<br>` : ''}
           ${r.is_split_kontrak ? `<span title="Kontrak ini dulunya bagian dari grup 'kode RUP dipakai banyak kontrak' — sudah dipisah admin, Pagu-nya independen (sumber: ${r.pagu_split_sumber||'—'})." style="display:inline-block;font-size:9.5px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:99px;padding:1px 7px;margin-bottom:3px">✂ Split · Pagu ${r.pagu_split_sumber||'—'}</span><br>
              <span style="display:block;font-size:9px;color:#94A3B8;font-family:monospace;margin-bottom:3px" title="Kode paket ini yang dicocokkan ke kolom kd_nontender/kd_tender pada CSV LPSE — cek/cari nilai ini langsung di file CSV kalau mau verifikasi manual">kode: ${r.kode_paket||'—'}</span>` : ''}
           ${isGrupGabungan
@@ -6696,6 +6885,368 @@ async function loadSandingan(page=1) {
 }
 
 // ============================================================
+// PAKET GABUNGAN — menu khusus untuk menampung paket dengan
+// 1 Kode RUP dipakai banyak kontrak / dipindah manual dari data valid
+// ============================================================
+const GAB = {
+  page: 1, perPage: 50, totalPages: 1, total: 0,
+  autoSeparate: false,
+  f: {},
+};
+
+function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0) {
+  GAB.autoSeparate = !!autoSep;
+
+  // Sidebar badge
+  const navBadge = document.getElementById('nav-gabungan-badge');
+  if (navBadge) {
+    const badgeCount = totalDipisah > 0 ? totalDipisah : totalGabValid;
+    if (badgeCount > 0) {
+      navBadge.style.display = '';
+      navBadge.textContent = fmt(badgeCount);
+      navBadge.title = totalDipisah > 0
+        ? `${totalDipisah} paket gabungan dipisahkan dari data valid`
+        : `${totalGabValid} paket gabungan belum dipisahkan`;
+    } else {
+      navBadge.style.display = 'none';
+    }
+  }
+
+  // Tombol cepat di panel filter Sandingan RUP
+  const sandBtn = document.getElementById('sand-auto-sep-btn');
+  if (sandBtn) {
+    if (GAB.autoSeparate) {
+      sandBtn.textContent = '✅ Pemisahan Otomatis Penggabungan: AKTIF';
+      sandBtn.style.background = '#DCFCE7';
+      sandBtn.style.borderColor = '#86EFAC';
+      sandBtn.style.color = '#15803D';
+    } else {
+      sandBtn.textContent = '📤 Pisahkan Semua Penggabungan ke Menu Tersendiri';
+      sandBtn.style.background = '#EEF2FF';
+      sandBtn.style.borderColor = '#C7D2FE';
+      sandBtn.style.color = '#3730A3';
+    }
+  }
+
+  // Banner pemberitahuan di atas KPI Sandingan RUP
+  const notice = document.getElementById('sand-gabungan-notice');
+  const noticeText = document.getElementById('sand-gabungan-notice-text');
+  const noticeToggleBtn = document.getElementById('sand-gab-notice-toggle-btn');
+  if (notice && noticeText) {
+    if (totalDipisah > 0 || GAB.autoSeparate) {
+      notice.style.display = '';
+      noticeText.innerHTML = GAB.autoSeparate
+        ? `🔗 <b>Mode Pemisahan Otomatis Aktif:</b> Sebanyak <b>${fmt(totalDipisah)}</b> paket penggabungan multi-kontrak dipisahkan ke menu <b>Paket Gabungan</b> agar data efisiensi valid pada Sandingan RUP &amp; Rekap tetap bersih.`
+        : `🔗 Terdapat <b>${fmt(totalDipisah)}</b> paket penggabungan yang dipindahkan manual ke menu <b>Paket Gabungan</b> dan dikeluarkan dari data valid.`;
+      if (noticeToggleBtn) {
+        noticeToggleBtn.style.display = GAB.autoSeparate ? '' : 'none';
+      }
+    } else if (totalGabValid > 0) {
+      notice.style.display = '';
+      noticeText.innerHTML = `⚠️ Masih terdapat <b>${fmt(totalGabValid)}</b> paket penggabungan multi-kontrak (<b>🔗 N Kontrak</b>) di dalam tabel valid Sandingan RUP. Gunakan tombol <b>"📤 Pindah ke Paket Gabungan"</b> pada baris atau aktifkan pemisahan otomatis untuk memindahkannya ke menu tersendiri.`;
+      if (noticeToggleBtn) noticeToggleBtn.style.display = 'none';
+    } else {
+      notice.style.display = 'none';
+    }
+  }
+
+  // Kontrol di halaman Paket Gabungan
+  const stBadge = document.getElementById('gab-auto-status-badge');
+  const toggleBtn = document.getElementById('gab-auto-toggle-btn');
+  if (stBadge) {
+    if (GAB.autoSeparate) {
+      stBadge.textContent = '✅ AKTIF (Semua 🔗 Dipisah Otomatis)';
+      stBadge.style.background = '#DCFCE7';
+      stBadge.style.color = '#15803D';
+    } else {
+      stBadge.textContent = '⏸ NONAKTIF (Pemisahan Manual Saja)';
+      stBadge.style.background = '#FEF3C7';
+      stBadge.style.color = '#92400E';
+    }
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = GAB.autoSeparate
+      ? '⏸ Nonaktifkan Pemisahan Otomatis'
+      : '⚡ Aktifkan Pemisahan Otomatis Semua 🔗';
+    toggleBtn.className = GAB.autoSeparate ? 'btn btn-ghost' : 'btn btn-primary';
+    toggleBtn.style.border = GAB.autoSeparate ? '1px solid #FCA5A5' : '';
+    toggleBtn.style.color = GAB.autoSeparate ? '#DC2626' : '';
+  }
+}
+
+async function toggleAutoSeparateGabungan(forceVal) {
+  if (!S.isAdmin) {
+    Swal.fire('Akses Admin Diperlukan', 'Harap verifikasi token Admin pada menu Upload Data terlebih dahulu untuk mengubah opsi pemisahan.', 'warning');
+    return;
+  }
+  const targetVal = typeof forceVal === 'boolean' ? forceVal : !GAB.autoSeparate;
+  const conf = await Swal.fire({
+    title: targetVal ? 'Aktifkan Pemisahan Otomatis?' : 'Nonaktifkan Pemisahan Otomatis?',
+    html: targetVal
+      ? 'Seluruh paket penggabungan multi-kontrak (<b>🔗 N Kontrak</b>) akan dipindahkan otomatis ke menu <b>Paket Gabungan</b> dan tidak lagi ikut terhitung di data valid Sandingan RUP &amp; Rekap Laporan.'
+      : 'Paket penggabungan akan kembali ditampilkan di Sandingan RUP (kecuali yang dipindahkan manual satu per satu).',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: targetVal ? 'Ya, Aktifkan Pemisahan' : 'Ya, Nonaktifkan',
+    cancelButtonText: 'Batal',
+    confirmButtonColor: targetVal ? '#3730A3' : '#DC2626',
+  });
+  if (!conf.isConfirmed) return;
+
+  try {
+    const res = await api({ action: 'saveGabunganConfig', token: S.adminToken, auto_separate_gabungan: targetVal });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan pengaturan.');
+    Swal.fire('✅ Tersimpan', res.message, 'success');
+    const active = document.querySelector('.nav-link.active')?.dataset.s;
+    if (active === 'gabungan') await loadGabungan(1);
+    else if (active === 'sandingan') await loadSandingan(1);
+    else if (active === 'rekap') await loadRekap();
+  } catch(e) {
+    Swal.fire('❌ Gagal', e.message, 'error');
+  }
+}
+
+const toggleAutoSeparateFromSandingan = () => toggleAutoSeparateGabungan(!GAB.autoSeparate);
+
+async function moveRowToGabungan(kode_rup, nama_paket='', refreshView='sandingan') {
+  if (!S.isAdmin) {
+    Swal.fire('Akses Admin Diperlukan', 'Harap verifikasi token Admin terlebih dahulu di menu Upload Data.', 'warning');
+    return;
+  }
+  const conf = await Swal.fire({
+    title: 'Pindahkan ke Menu Paket Gabungan?',
+    html: `Paket RUP <b>${escJs(kode_rup)}</b>${nama_paket ? `<br><small style="color:#475569">${escJs(nama_paket)}</small>` : ''}<br><br>Paket ini akan dikeluarkan dari daftar &amp; perhitungan efisiensi valid pada <b>Sandingan RUP</b> dan masuk ke menu <b>Paket Gabungan</b>.`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Pindahkan',
+    cancelButtonText: 'Batal',
+    confirmButtonColor: '#6D28D9',
+  });
+  if (!conf.isConfirmed) return;
+
+  try {
+    const res = await api({ action: 'moveToGabungan', token: S.adminToken, kode_rup });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memindahkan paket.');
+    Swal.fire('✅ Dipindahkan', res.message, 'success');
+    if (refreshView === 'gabungan') await loadGabungan(GAB.page || 1);
+    else await loadSandingan(SAND.page || 1);
+  } catch(e) {
+    Swal.fire('❌ Gagal', e.message, 'error');
+  }
+}
+
+async function restoreRowFromGabungan(kode_rup, nama_paket='') {
+  if (!S.isAdmin) {
+    Swal.fire('Akses Admin Diperlukan', 'Harap verifikasi token Admin terlebih dahulu di menu Upload Data.', 'warning');
+    return;
+  }
+  const conf = await Swal.fire({
+    title: 'Kembalikan ke Sandingan RUP?',
+    html: `Paket RUP <b>${escJs(kode_rup)}</b>${nama_paket ? `<br><small style="color:#475569">${escJs(nama_paket)}</small>` : ''}<br><br>Status pemisahan manual akan dihapus dan paket kembali ke daftar valid Sandingan RUP (selama Pemisahan Otomatis tidak aktif).`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Kembalikan',
+    cancelButtonText: 'Batal',
+    confirmButtonColor: '#15803D',
+  });
+  if (!conf.isConfirmed) return;
+
+  try {
+    const res = await api({ action: 'restoreFromGabungan', token: S.adminToken, kode_rup });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal mengembalikan paket.');
+    Swal.fire('✅ Dikembalikan', res.message, 'success');
+    await loadGabungan(GAB.page || 1);
+  } catch(e) {
+    Swal.fire('❌ Gagal', e.message, 'error');
+  }
+}
+
+function applyGab() {
+  GAB.f = {
+    kode_satker: v('gab-satker'),
+    gab_status_pisah: v('gab-status-pisah'),
+    search: v('gab-search'),
+  };
+  loadGabungan(1);
+}
+function resetGab() {
+  comboClear('gab-satker');
+  ['gab-status-pisah','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  GAB.f = {};
+  loadGabungan(1);
+}
+function pageGab(delta) {
+  const n = GAB.page + delta;
+  if (n >= 1 && n <= GAB.totalPages) loadGabungan(n);
+}
+function changeGabPerPage(val) {
+  GAB.perPage = parseInt(val, 10) || 50;
+  loadGabungan(1);
+}
+
+async function loadGabungan(page=1) {
+  GAB.page = page;
+  const tbody = document.getElementById('gab-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="13">
+    <div class="empty-state"><div class="spin"></div>
+    <p style="margin-top:10px">Memuat data paket penggabungan...</p></div></td></tr>`;
+
+  try {
+    const tahun = v('g-tahun');
+    const bulan = v('g-bulan');
+    const f = GAB.f;
+
+    const res = await api({
+      action: 'listSandingan',
+      tahun,
+      periode: bulan ? tahun + '-' + bulan : undefined,
+      gabungan_mode: 'only',
+      gab_status_pisah: f.gab_status_pisah || undefined,
+      kode_satker: f.kode_satker || undefined,
+      search: f.search || undefined,
+      page,
+      per_page: GAB.perPage,
+    });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat paket gabungan.');
+    const d = res.data || {};
+    const st = d.summary || {};
+
+    GAB.total = d.total || 0;
+    GAB.totalPages = d.total_pages || 1;
+    updateGabunganIndicators(!!d.auto_separate_gabungan, st.total_dipisah || 0, st.total_gabungan_valid || 0);
+
+    document.getElementById('gab-kpi-total').textContent = fmt(st.total_gabungan_all ?? st.total_paket_rup ?? 0);
+    document.getElementById('gab-kpi-dipisah').textContent = fmt(st.total_dipisah || 0);
+    document.getElementById('gab-kpi-dipisah-sub').textContent = GAB.autoSeparate
+      ? 'Otomatis dipisahkan dari data valid'
+      : (st.total_dipisah > 0 ? 'Dipindah manual dari data valid' : 'Belum ada yang dipisah — masih di Sandingan RUP');
+    document.getElementById('gab-kpi-pagu').textContent = IDRf(st.total_pagu || 0);
+    document.getElementById('gab-kpi-kontrak').textContent = IDRf(st.total_kontrak || 0);
+
+    if (d.enums?.satker && !COMBO_DATA['gab-satker']) {
+      fillSatker('gab-satker', d.enums.satker, f.kode_satker);
+    }
+
+    const from = (page - 1) * GAB.perPage + 1;
+    const to = Math.min(page * GAB.perPage, GAB.total);
+    const pgTxt = `Hal ${page} / ${GAB.totalPages}`;
+    document.getElementById('gab-tbl-info').textContent =
+      GAB.total ? `Menampilkan ${fmt(from)}–${fmt(to)} dari ${fmt(GAB.total)} paket gabungan` : 'Tidak ada paket gabungan';
+    document.getElementById('gab-pg-num').textContent = pgTxt;
+    document.getElementById('gab-pg-num2').textContent = pgTxt;
+    document.getElementById('gab-pg-info').textContent =
+      GAB.total ? `Total ${fmt(GAB.total)} paket gabungan — Halaman ${page} dari ${GAB.totalPages}` : '';
+    document.getElementById('gab-prev').disabled = page <= 1;
+    document.getElementById('gab-next').disabled = page >= GAB.totalPages;
+
+    const items = d.items || [];
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="13">
+        <div class="empty-state">
+          <div class="empty-icon">✅</div>
+          <p>Tidak ada paket penggabungan multi-kontrak untuk filter/periode ini.</p>
+        </div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map((r, i) => {
+      const rowNo = from + i;
+      const rowClass = sandStatusClass(r.status_realisasi) + (r.is_merged_alias ? ' row-merged-alias' : '');
+      const hasReal = !!r.ada_realisasi;
+      const isSelesai = r.status_realisasi === 'Selesai';
+      const efi = (hasReal && isSelesai && Number(r.pagu_efisiensi ?? r.pagu) > 0)
+        ? (Number(r.pagu_efisiensi ?? r.pagu) || 0) - (Number(r.nilai_kontrak) || 0) : null;
+      const efiClr = efi !== null ? (efi < 0 ? '#DC2626' : '#16A34A') : '#94A3B8';
+
+      let pisahBadge = `<span style="display:inline-block;font-size:9.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border:1px solid #FED7AA;border-radius:99px;padding:1px 7px;margin-bottom:3px">⚠️ Masih Tercampur di Sandingan</span>`;
+      if (r.is_gabungan_manual_moved) {
+        pisahBadge = `<span style="display:inline-block;font-size:9.5px;font-weight:700;color:#6D28D9;background:#F3E8FF;border:1px solid #D8B4FE;border-radius:99px;padding:1px 7px;margin-bottom:3px">📌 Dipindah Manual</span>`;
+      } else if (r.is_gabungan_dipisah) {
+        pisahBadge = `<span style="display:inline-block;font-size:9.5px;font-weight:700;color:#15803D;background:#DCFCE7;border:1px solid #86EFAC;border-radius:99px;padding:1px 7px;margin-bottom:3px">📦 Dipisah Otomatis</span>`;
+      }
+
+      let aksiHtml = '<span style="font-size:10.5px;color:#94A3B8">—</span>';
+      if (S.isAdmin) {
+        if (r.is_gabungan_manual_moved) {
+          aksiHtml = `<button type="button" onclick="restoreRowFromGabungan('${escJs(r.kode_rup)}','${escJs(r.nama_paket_rup||'')}')"
+            style="font-size:10.5px;padding:4px 9px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid #BBF7D0;background:#F0FDF4;color:#15803D">
+            ↩ Kembalikan ke Valid
+          </button>`;
+        } else if (!r.is_gabungan_dipisah) {
+          aksiHtml = `<button type="button" onclick="moveRowToGabungan('${escJs(r.kode_rup)}','${escJs(r.nama_paket_rup||'')}','gabungan')"
+            style="font-size:10.5px;padding:4px 9px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid #DDD6FE;background:#F5F3FF;color:#6D28D9">
+            📤 Pisahkan dari Valid
+          </button>`;
+        } else {
+          aksiHtml = `<span style="font-size:10px;color:#475569;font-weight:600">Dipisah via Opsi Global</span>`;
+        }
+      }
+
+      const rlist = Array.isArray(r.realisasi_list) ? r.realisasi_list : [];
+
+      return `<tr class="${rowClass}" style="--satker-color:${sandSatkerColor(r.kode_satker)}" data-satker-color="1">
+        <td class="col-rupno mono" style="color:#94A3B8;font-size:11px">${rowNo}</td>
+        <td class="col-satker" style="font-size:11.5px">
+          <div style="font-weight:600;color:var(--satker-color)">${r.nama_satker||'—'}</div>
+          <div style="font-size:10px;color:#94A3B8;font-family:monospace">${r.kode_satker||''}</div>
+        </td>
+        <td class="col-paket" style="font-size:11.5px">
+          ${pisahBadge}
+          ${rlist.length ? ` <span style="display:inline-block;font-size:9.5px;font-weight:700;color:#3730A3;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:99px;padding:1px 7px;margin-bottom:3px">🔗 ${rlist.length} Kontrak</span>` : ''}
+          <div style="font-weight:500;color:#0F1C2E">${r.nama_paket_rup||r.nama_paket_realisasi||'—'}</div>
+          ${sandAliasHistoryHtml(r)}
+        </td>
+        <td class="col-koderup">${r.kode_rup||'—'}</td>
+        <td class="col-metode">${mbadge(r.metode_pengadaan_rup||r.metode_pengadaan||'')}</td>
+        <td class="col-jenis" style="font-size:11px">${r.jenis_pengadaan_rup||r.jenis_pengadaan||'—'}</td>
+        <td class="col-pagu mono" style="color:#1D4ED8;font-weight:600;font-size:12px">${IDRf(r.pagu||0)}</td>
+        <td class="col-sep" style="background:#1E3A5F!important;border:none"></td>
+        <td class="col-reals">${sandStatusBadge(r)}</td>
+        <td class="col-penyedia" style="font-size:11px">
+          ${rlist.length
+            ? `<details open style="cursor:pointer">
+                 <summary style="color:#3730A3;font-weight:600;list-style:none">▾ ${rlist.length} kontrak / penyedia</summary>
+                 <div style="margin-top:4px;padding-left:4px;border-left:2px solid #E0E7FF">
+                   ${rlist.map(x => `
+                     <div style="margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed #E2E8F0;font-size:10.5px">
+                       <div style="font-weight:600;color:#1E293B">${String(x.nama_penyedia||'—').slice(0,42)}</div>
+                       <div style="color:#64748B">${sandStatusBadge({status_realisasi:x.status_realisasi, ada_realisasi:true})} · <span class="mono" style="color:#15803D;font-weight:600">${IDRf(x.nilai_kontrak||0)}</span></div>
+                       <div style="color:#94A3B8;font-family:monospace;font-size:9.5px;margin-top:1px">${x.kode_paket||''}</div>
+                       ${S.isAdmin && x.periode
+                         ? `<div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap">
+                              <button type="button" onclick='openRupPickerModal(${JSON.stringify({
+                                periode: x.periode, kode_paket: x.kode_paket,
+                                kode_satker: x.kode_satker || r.kode_satker, nama_satker: x.nama_satker || r.nama_satker,
+                                nama_paket: x.nama_paket_realisasi || r.nama_paket_realisasi || r.nama_paket_rup || '',
+                                refreshView: 'gabungan',
+                              }).replace(/'/g,"&#39;")})'
+                                style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:#EEF2FF;color:#3730A3">
+                                ✎ Edit Relasi
+                              </button>
+                              <button type="button" onclick="splitKontrakGabungan('${escJs(x.periode)}','${escJs(x.kode_paket)}','${escJs(r.kode_rup)}','gabungan')"
+                                style="font-size:9.5px;padding:1px 7px;border-radius:5px;cursor:pointer;font-weight:600;border:none;background:#FEF3C7;color:#92400E">
+                                ✂ Pisahkan
+                              </button>
+                            </div>`
+                         : ''}
+                     </div>`).join('')}
+                 </div>
+               </details>`
+            : (r.nama_penyedia || '—')}
+        </td>
+        <td class="col-kontrak mono" style="font-weight:600;font-size:12px;color:${hasReal?'#15803D':'#CBD5E1'}">${hasReal ? IDRf(r.nilai_kontrak||0) : '—'}</td>
+        <td class="col-efi mono" style="font-weight:700;font-size:12px;color:${efiClr}">${efi !== null ? IDRf(efi) : '—'}</td>
+        <td style="text-align:center">${aksiHtml}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="13">
+      <div class="error-state">⚠ ${e.message}</div></td></tr>`;
+  }
+}
+
+// ============================================================
 // REKAP LAPORAN — ringkasan gaya laporan bulanan (Cara Pengadaan,
 // Jenis Pengadaan, Metode Pemilihan, paket berjalan non-tender,
 // dan daftar tender selesai). Sumber: action 'laporanRekap'.
@@ -6720,6 +7271,7 @@ async function loadRekap() {
     ]);
     if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat rekap laporan.');
     const d = res.data || {};
+    updateGabunganIndicators(!!d.auto_separate_gabungan, d.total_gabungan_dipisah || 0);
     const efiCellsHtml = (m, sepFirst = false) => {
       const sepCls = sepFirst ? ' rk-col-sep' : '';
       if (!m || !m.ada_data_efisiensi) {

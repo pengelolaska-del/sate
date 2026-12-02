@@ -30,6 +30,21 @@ export class SandinganService {
     }
     if (p.sumber_transaksi) rows = rows.filter((r: any) => sumberTransaksiRowMatches(r, p.sumber_transaksi));
 
+    const gabMode = String(p.gabungan_mode ?? ([true, "true", "1", 1].includes(p.hanya_gabungan ?? false) ? "only_gabungan" : "exclude")).trim();
+    const totalGabunganAll = rows.filter((r: any) => r.is_realisasi_gabungan || r.is_gabungan_dipisah).length;
+    const totalDipisah = rows.filter((r: any) => r.is_gabungan_dipisah).length;
+    const totalGabunganValid = rows.filter((r: any) => r.is_realisasi_gabungan && !r.is_gabungan_dipisah).length;
+
+    if (gabMode === "only") {
+      rows = rows.filter((r: any) => r.is_realisasi_gabungan || r.is_gabungan_dipisah);
+      if (p.gab_status_pisah === "dipisah") rows = rows.filter((r: any) => r.is_gabungan_dipisah);
+      else if (p.gab_status_pisah === "belum") rows = rows.filter((r: any) => !r.is_gabungan_dipisah);
+    } else if (gabMode === "only_gabungan") {
+      rows = rows.filter((r: any) => r.is_realisasi_gabungan && !r.is_gabungan_dipisah);
+    } else if (gabMode === "exclude") {
+      rows = rows.filter((r: any) => !r.is_gabungan_dipisah);
+    }
+
     // Notif before status/search filter
     const notif = await this.efisiensi.notifStatusSelesai(periode, rows, {
       kode_satker: p.kode_satker ?? null, sumber_transaksi: p.sumber_transaksi ?? null,
@@ -48,17 +63,20 @@ export class SandinganService {
     }
 
     const totalGabungan = rows.filter((r: any) => r.is_realisasi_gabungan).length;
-    if ([true, "true", "1", 1].includes(p.hanya_gabungan ?? false)) {
-      rows = rows.filter((r: any) => r.is_realisasi_gabungan);
-    }
 
     this.sortRows(rows, p.sort_by ?? null, (p.sort_dir ?? "desc") === "asc" ? 1 : -1);
-    const summary = this.summarize(rows, totalGabungan);
+    const summary = {
+      ...this.summarize(rows, totalGabungan),
+      total_dipisah: totalDipisah,
+      total_gabungan_all: totalGabunganAll,
+      total_gabungan_valid: totalGabunganValid,
+    };
     rows = this.collapseGroups(rows);
 
     const total = rows.length;
     return Api.ok({
       total, page, per_page: perPage, total_pages: Math.max(1, Math.ceil(total / perPage)),
+      auto_separate_gabungan: !!base.auto_separate_gabungan,
       summary, notif_status: notif,
       items: rows.slice((page - 1) * perPage, page * perPage),
       enums: { sumber: base.enumSumber, satker: base.enumSatker, sumber_transaksi: base.enumSumberTransaksi },
@@ -89,8 +107,12 @@ export class SandinganService {
     const manualPaguRows = await this.sql`SELECT kode_paket FROM manual_pagu`;
     const manualPaguSet = new Set(manualPaguRows.map((r: any) => String(r.kode_paket).trim()));
     const overrideRows = await this.sql`SELECT kode_rup, override_type, keterangan, kode_paket_manual, nama_paket_manual, nama_penyedia_manual, nilai_kontrak_manual, status_manual FROM status_overrides`;
+    const autoSeparateGabungan = overrideRows.some((o: any) => o.kode_rup === "__CONFIG_SEPARATE_GABUNGAN__" && o.override_type === "__CONFIG__");
     const overrides: Record<string, any> = {};
-    for (const o of overrideRows) overrides[o.kode_rup] = { ...o };
+    for (const o of overrideRows) {
+      if (o.override_type === "__CONFIG__") continue;
+      overrides[o.kode_rup] = { ...o };
+    }
     const splitRows = await this.sql`SELECT kode_paket, pagu, sumber_pagu FROM kontrak_splits`;
     const splits: Record<string, any> = {};
     for (const o of splitRows) splits[o.kode_paket] = { ...o };
@@ -107,10 +129,10 @@ export class SandinganService {
       });
     }
 
-    return this.compose(efi.rows, rup, efi.enums.sumber_transaksi, manualPaguSet, overrides, splits, aliasesByBaru);
+    return this.compose(efi.rows, rup, efi.enums.sumber_transaksi, manualPaguSet, overrides, splits, aliasesByBaru, autoSeparateGabungan);
   }
 
-  compose(efiRows: any[], rup: Record<string, any>, enumSumberTransaksi: string[], manualPaguSet: Set<string>, overrides: Record<string, any>, splits: Record<string, any>, aliasesByBaru: Record<string, any[]> = {}): any {
+  compose(efiRows: any[], rup: Record<string, any>, enumSumberTransaksi: string[], manualPaguSet: Set<string>, overrides: Record<string, any>, splits: Record<string, any>, aliasesByBaru: Record<string, any[]> = {}, autoSeparateGabungan = false): any {
     const claimsByRup: Record<string, any[]> = {};
     for (const r of efiRows) {
       const parts = N.splitKodeRup(r.kode_rup ?? null);
@@ -131,10 +153,15 @@ export class SandinganService {
       if (match && match.realisasi_list?.length > 0) {
         [match, extra] = this.applySplits(match, rp, kr, splits);
       }
-      const ov = !match ? (overrides[kr] ?? null) : null;
+      const ovRaw = overrides[kr] ?? null;
+      const isGabMoved = !!ovRaw && ovRaw.override_type === "Gabungan";
+      const ov = (!match && ovRaw && ovRaw.override_type !== "Gabungan") ? ovRaw : null;
       const aliasHist = match ? (aliasesByBaru[kr] ?? null) : null;
       let row = this.makeRow(kr, rp, match, manualPaguSet, aliasHist);
       if (ov) row = this.applyOverride(row, ov);
+      row.is_gabungan_manual_moved = isGabMoved;
+      row.is_gabungan_dipisah = isGabMoved || (autoSeparateGabungan && !!row.is_realisasi_gabungan);
+      row.gabungan_note = isGabMoved ? (ovRaw.keterangan ?? null) : null;
       rows.push(row);
       rows.push(...extra);
     }
@@ -156,13 +183,14 @@ export class SandinganService {
         is_gabungan_kode_rup: false, is_realisasi_gabungan: false, is_manual_rup: false,
         is_manual_pagu: !!r.is_manual_pagu, is_manual_status: false,
         is_merged_alias: false, alias_history: null,
+        is_gabungan_manual_moved: false, is_gabungan_dipisah: false, gabungan_note: null,
         override_type: null, keterangan_override: null, is_unmatched: true,
         excluded_dari_efisiensi: !!r.excluded_dari_efisiensi,
         realisasi_list: null, jumlah_transaksi: 1,
       });
     }
 
-    return { rows, enumSumber, enumSatker, enumSumberTransaksi };
+    return { rows, enumSumber, enumSatker, enumSumberTransaksi, auto_separate_gabungan: autoSeparateGabungan };
   }
 
   private mergeClaims(claims: any[], rup: any): any {
@@ -216,6 +244,7 @@ export class SandinganService {
         is_manual_rup: false, is_manual_pagu: false, is_split_kontrak: true,
         pagu_split_sumber: (sp.sumber_pagu ?? null) || (pagu > 0 ? "LPSE" : "Kosong"),
         is_manual_status: false, override_type: null, keterangan_override: null, is_unmatched: false,
+        is_gabungan_manual_moved: false, is_gabungan_dipisah: false, gabungan_note: null,
         realisasi_list: null, excluded_dari_efisiensi: false, jumlah_transaksi: 1,
       };
     });
@@ -278,6 +307,9 @@ export class SandinganService {
       is_manual_status: false,
       is_merged_alias: hasAlias,
       alias_history: hasAlias ? aliasHist : null,
+      is_gabungan_manual_moved: false,
+      is_gabungan_dipisah: false,
+      gabungan_note: null,
       override_type: null, keterangan_override: null, is_unmatched: false,
       realisasi_list: m?.realisasi_list ?? null,
       excluded_dari_efisiensi: m ? !!m.excluded_dari_efisiensi : false,

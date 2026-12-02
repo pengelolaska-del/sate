@@ -18,7 +18,9 @@ export class RekapService {
     const periode = p.periode ?? null;
     const tahun = p.tahun ?? null;
     const periodes = await this.efisiensi.resolvePeriodes(periode, tahun);
-    const rows = (await this.sandingan.buildRows(periode, tahun)).rows;
+    const built = await this.sandingan.buildRows(periode, tahun);
+    const totalGabunganDipisah = built.rows.filter((r: any) => r.is_gabungan_dipisah).length;
+    const rows = built.rows.filter((r: any) => !r.is_gabungan_dipisah);
     const sum = (set: any[], f: string) => set.reduce((s: number, r: any) => s + Number(r[f] ?? 0), 0);
     const desc = (key: string) => (a: any, b: any) => b[key] - a[key];
     const pct = (pg: number, kt: number) => pg > 0 ? Math.round((pg - kt) / pg * 10000) / 100 : 0;
@@ -237,12 +239,15 @@ export class RekapService {
       rekap_cara: rekapCara, rekap_jenis_rup: rekapJenisRup, rekap_jenis: rekapJenis,
       rekap_metode: rekapMetode, rekap_transaksi: rekapTransaksi,
       paket_berjalan: berjalan, tender_selesai: tender,
+      total_gabungan_dipisah: totalGabunganDipisah,
+      auto_separate_gabungan: !!built.auto_separate_gabungan,
     });
   }
 
   async recapJenisPengadaan(p: Record<string, any>) {
     const maxList = Math.max(1, Number(p.max_list ?? 200));
-    const allRows = (await this.sandingan.buildRows(p.periode ?? null, p.tahun ?? null)).rows;
+    const allRows = (await this.sandingan.buildRows(p.periode ?? null, p.tahun ?? null)).rows
+      .filter((r: any) => !r.is_gabungan_dipisah);
 
     const satkers = N.satkerList(p.kode_satker ?? null);
     const rows = allRows.filter((r: any) =>

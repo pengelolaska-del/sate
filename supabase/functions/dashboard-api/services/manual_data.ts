@@ -672,4 +672,67 @@ export class ManualDataService {
     }
     return Api.ok({ kode_rup }, "RUP manual berhasil dihapus.");
   }
+
+  // ── Pengaturan & Pemisahan Paket Gabungan ─────────────────────
+
+  async getGabunganConfig(_p: Record<string, any>) {
+    const cfg = await this.sql`
+      SELECT 1 FROM status_overrides
+      WHERE kode_rup = '__CONFIG_SEPARATE_GABUNGAN__' AND override_type = '__CONFIG__'
+      LIMIT 1`;
+    const moved = await this.sql`
+      SELECT kode_rup, keterangan, updated_at FROM status_overrides
+      WHERE override_type = 'Gabungan'
+      ORDER BY updated_at DESC`;
+    return Api.ok({
+      auto_separate_gabungan: cfg.length > 0,
+      manual_moved_count: moved.length,
+      manual_moved_items: moved,
+    });
+  }
+
+  async saveGabunganConfig(p: Record<string, any>) {
+    const autoSep = [true, "true", "1", 1].includes(p.auto_separate_gabungan ?? false);
+    await this.sql`DELETE FROM status_overrides WHERE kode_rup = '__CONFIG_SEPARATE_GABUNGAN__'`;
+    if (autoSep) {
+      await this.sql.unsafe(
+        `INSERT INTO status_overrides (kode_rup, override_type, keterangan, updated_at)
+         VALUES ($1, $2, $3, NOW())`,
+        ["__CONFIG_SEPARATE_GABUNGAN__", "__CONFIG__", "Otomatis pisahkan semua paket penggabungan multi-kontrak ke menu Paket Gabungan"]
+      );
+    }
+    return Api.ok(
+      { auto_separate_gabungan: autoSep },
+      autoSep
+        ? "Opsi aktif: semua paket penggabungan dipisahkan ke menu Paket Gabungan."
+        : "Opsi nonaktif: paket penggabungan (kecuali yang dipindah manual) ditampilkan kembali di Sandingan RUP."
+    );
+  }
+
+  async moveToGabungan(p: Record<string, any>) {
+    const kode_rup = String(p.kode_rup ?? "").trim();
+    if (!kode_rup) throw new ApiException("kode_rup wajib diisi.");
+    const keterangan = String(p.keterangan ?? "").trim() || "Dipindahkan ke menu Paket Gabungan untuk memisahkan dari data valid";
+
+    const existing = await this.sql`SELECT id FROM status_overrides WHERE kode_rup = ${kode_rup}`;
+    if (existing.length > 0) {
+      await this.sql`UPDATE status_overrides SET
+        override_type = 'Gabungan', keterangan = ${keterangan}, updated_at = NOW()
+        WHERE kode_rup = ${kode_rup}`;
+    } else {
+      await this.sql.unsafe(
+        `INSERT INTO status_overrides (kode_rup, override_type, keterangan, updated_at)
+         VALUES ($1, $2, $3, NOW())`,
+        [kode_rup, "Gabungan", keterangan]
+      );
+    }
+    return Api.ok({ kode_rup }, `Paket RUP ${kode_rup} berhasil dipindahkan ke menu Paket Gabungan.`);
+  }
+
+  async restoreFromGabungan(p: Record<string, any>) {
+    const kode_rup = String(p.kode_rup ?? "").trim();
+    if (!kode_rup) throw new ApiException("kode_rup wajib diisi.");
+    await this.sql`DELETE FROM status_overrides WHERE kode_rup = ${kode_rup} AND override_type = 'Gabungan'`;
+    return Api.ok({ kode_rup }, `Paket RUP ${kode_rup} berhasil dikembalikan ke data valid Sandingan RUP.`);
+  }
 }
