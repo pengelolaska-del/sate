@@ -12,7 +12,7 @@ export class ListingService {
   async listRup(p: Record<string, any>) {
     const periodes = await this.resolvePeriodes(p);
     const page = Math.max(1, Number(p.page ?? 1));
-    const perPage = Math.max(1, Math.min(500, Number(p.per_page ?? 50)));
+    const perPage = Math.max(1, Math.min(50000, Number(p.per_page ?? 50)));
 
     let all: any[] = [];
     const seen: Record<string, boolean> = {};
@@ -162,7 +162,7 @@ export class ListingService {
   async listRealisasi(p: Record<string, any>) {
     const periodes = await this.resolvePeriodes(p);
     const page = Math.max(1, Number(p.page ?? 1));
-    const perPage = Math.max(1, Math.min(500, Number(p.per_page ?? 50)));
+    const perPage = Math.max(1, Math.min(50000, Number(p.per_page ?? 50)));
 
     // Shared kode_rup
     const sharedRows = await this.sql`

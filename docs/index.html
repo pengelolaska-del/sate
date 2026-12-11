@@ -5588,20 +5588,40 @@ function syncUploadPeriode() {
 // lalu ditampilkan dalam modal tabel. Export CSV masih tersedia
 // sebagai tombol di dalam modal.
 // ============================================================
+async function fetchAllPages(basePayload, chunkSize = 10000) {
+  const all = [];
+  let page = 1;
+  let totalPages = 1;
+  while (page <= totalPages) {
+    const res = await api({ ...basePayload, page, per_page: chunkSize });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat data.');
+    const d = res.data || {};
+    const items = d.items || [];
+    all.push(...items);
+    const total = Number(d.total ?? all.length);
+    totalPages = Math.max(1, Number(d.total_pages ?? 1));
+    if (totalPages > 1 && Swal.isVisible()) {
+      const msgEl = Swal.getHtmlContainer() || document.getElementById('swal2-html-container');
+      if (msgEl) msgEl.textContent = `Mengambil data ${fmt(all.length)} / ${fmt(total)} baris...`;
+    }
+    if (!items.length || page >= totalPages) break;
+    page++;
+  }
+  return all;
+}
+
 async function fetchDetailData(type) {
   let rows=[], headers=[], filename='', manualFlags=null, paguColIdx=-1;
   if(type==='efi'){
     // Rincian Paket — ambil per-paket detail (mengikuti filter Efisiensi aktif)
     const tahun = document.getElementById('g-tahun').value;
-    const res = await api({
-      action:'listEfisiensiDetail', tahun, page:1, per_page:99999,
+    const items = await fetchAllPages({
+      action:'listEfisiensiDetail', tahun,
       kode_satker:      S.efiF.satker    || undefined,
       sumber_transaksi: S.efiF.transaksi || undefined,
       metode_pengadaan: S.efiF.metode    || undefined,
       status_paket:     S.efiF.status    || undefined,
     });
-    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat rincian paket.');
-    const items = res.data?.items || [];
     headers = ['OPD','Nama Penyedia','Jenis Pengadaan','Nama Paket','Pagu RUP','Total Nilai','Efisiensi'];
     paguColIdx = 4;
     rows = items.map(r => [
@@ -5614,13 +5634,13 @@ async function fetchDetailData(type) {
     manualFlags = items.map(r => !!r.is_manual_pagu);
     filename = 'RincianPaket_Efisiensi_' + tahun + '.csv';
   } else if(type==='rup'){
-    const res=await api({action:'listRUP',periode:getPeriode(),...Object.fromEntries(Object.entries(S.rupF).filter(([,v])=>v)),page:1,per_page:99999});
-    rows=(res.data?.items||[]).map(r=>[r.nama_satker,r.cara_pengadaan,r.metode_pengadaan,r.jenis_pengadaan,r.nama_paket,r.kode_rup,r.sumber_dana,r.produk_dalam_negeri,r.pagu]);
+    const items = await fetchAllPages({action:'listRUP',periode:getPeriode(),...Object.fromEntries(Object.entries(S.rupF).filter(([,v])=>v))});
+    rows=items.map(r=>[r.nama_satker,r.cara_pengadaan,r.metode_pengadaan,r.jenis_pengadaan,r.nama_paket,r.kode_rup,r.sumber_dana,r.produk_dalam_negeri,r.pagu]);
     headers=['Nama Satker','Cara Pengadaan','Metode Pengadaan','Jenis Pengadaan','Nama Paket','Kode RUP','Sumber Dana','PDN','Total Pagu'];
     filename='RUP_'+getPeriode()+'.csv';
   } else if(type==='sand'){
     const tahun = v('g-tahun'), bulan = v('g-bulan'), f = SAND.f;
-    const res = await api({
+    const items = await fetchAllPages({
       action:'listSandingan', tahun, periode: bulan ? tahun+'-'+bulan : undefined,
       kode_satker:f.kode_satker||undefined, metode_pengadaan:f.metode_pengadaan||undefined,
       jenis_pengadaan:f.jenis_pengadaan||undefined, status_paket:f.status_paket||undefined,
@@ -5628,10 +5648,7 @@ async function fetchDetailData(type) {
       search:f.search||undefined,
       hanya_gabungan:f.hanya_gabungan||undefined,
       sort_by:SAND.sort.by||undefined, sort_dir:SAND.sort.dir||undefined,   // urutan sama dgn tabel
-      page:1, per_page:99999,
     });
-    if (res.status !== 'success') throw new Error(res.message);
-    const items = res.data?.items || [];
     headers=['Kode Satker','Nama Satker','Nama Paket RUP','Kode RUP','Metode Pengadaan','Jenis Pengadaan','Sumber Dana','Sumber Transaksi','Pagu RUP','Status Realisasi','Nama Penyedia','Nilai Kontrak','Efisiensi','Keterangan'];
     paguColIdx = 8;
     rows = items.map(r => {
@@ -5653,8 +5670,8 @@ async function fetchDetailData(type) {
     manualFlags = items.map(r => !!r.is_manual_pagu);
     filename=`Sandingan_RUP_${tahun}${bulan?'_'+bulan:''}.csv`;
   } else {
-    const res=await api({action:'listRealisasi',periode:getPeriode(),...Object.fromEntries(Object.entries(S.realF).filter(([,v])=>v)),page:1,per_page:99999});
-    rows=(res.data?.items||[]).map(r=>[r.nama_satker,r.kode_paket,r.kode_rup,r.sumber_transaksi,r.sumber_dana,r.nama_penyedia,r.metode_pengadaan,r.jenis_pengadaan,r.nama_paket,r.status_paket,r.nilai_kontrak]);
+    const items = await fetchAllPages({action:'listRealisasi',periode:getPeriode(),...Object.fromEntries(Object.entries(S.realF).filter(([,v])=>v))});
+    rows=items.map(r=>[r.nama_satker,r.kode_paket,r.kode_rup,r.sumber_transaksi,r.sumber_dana,r.nama_penyedia,r.metode_pengadaan,r.jenis_pengadaan,r.nama_paket,r.status_paket,r.nilai_kontrak]);
     headers=['Nama Satker','Kode Paket','Kode RUP','Sumber Transaksi','Sumber Dana','Nama Penyedia','Metode','Jenis','Nama Paket','Status','Total Nilai'];
     filename='Realisasi_'+getPeriode()+'.csv';
   }
@@ -5918,16 +5935,14 @@ async function loadRekapSatkerInline() {
   try {
     const tahun = v('g-tahun'), bulan = v('g-bulan'), f = SAND.f;
     const periode = bulan ? tahun + '-' + bulan : undefined;
-    const res = await api({
+    const items = await fetchAllPages({
       action: 'listSandingan', tahun, periode,
       kode_satker: f.kode_satker || undefined, metode_pengadaan: f.metode_pengadaan || undefined,
       jenis_pengadaan: f.jenis_pengadaan || undefined, status_paket: f.status_paket || undefined,
       sumber_dana: f.sumber_dana || undefined, sumber_transaksi: f.sumber_transaksi || undefined,
       search: f.search || undefined,
-      page: 1, per_page: 99999,
+      hanya_gabungan: f.hanya_gabungan || undefined,
     });
-    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat data sandingan.');
-    const items = res.data?.items || [];
     if (!items.length) { wrap.innerHTML = '<div class="empty-state"><p>Tidak ada paket yang cocok dengan filter saat ini.</p></div>'; return; }
     REKAP_SATKER_CACHE = { items, periode: periode || '', tahun };
     renderRekapSatkerInline();

@@ -18,7 +18,7 @@ export class SandinganService {
     const periode = p.periode ?? null;
     const tahun = p.tahun ?? null;
     const page = Math.max(1, Number(p.page ?? 1));
-    const perPage = Math.max(1, Math.min(500, Number(p.per_page ?? 50)));
+    const perPage = Math.max(1, Math.min(50000, Number(p.per_page ?? 50)));
 
     const base = await this.buildRows(periode, tahun);
     let rows = base.rows;

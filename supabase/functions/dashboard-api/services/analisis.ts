@@ -94,7 +94,7 @@ export class AnalisisService {
 
   async listEfisiensiDetail(p: Record<string, any>) {
     const page = Math.max(1, Number(p.page ?? 1));
-    const perPage = Math.max(1, Math.min(500, Number(p.per_page ?? 50)));
+    const perPage = Math.max(1, Math.min(50000, Number(p.per_page ?? 50)));
     const manualRows = await this.sql`SELECT kode_paket FROM manual_pagu`;
     const manual = new Set(manualRows.map((r: any) => String(r.kode_paket).trim()));
     const exclude = new Set(await this.excludedList());
@@ -198,7 +198,7 @@ export class AnalisisService {
   async analisisDetail(p: Record<string, any>) {
     const tipe = p.tipe ?? "";
     const page = Math.max(1, Number(p.page ?? 1));
-    const perPage = Math.max(1, Math.min(500, Number(p.per_page ?? 50)));
+    const perPage = Math.max(1, Math.min(50000, Number(p.per_page ?? 50)));
     const periode = p.periode ?? null;
     const tahun = p.tahun ?? null;
     const satkers = N.satkerList(p.kode_satker ?? null);
