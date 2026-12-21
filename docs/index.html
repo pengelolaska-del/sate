@@ -2802,7 +2802,7 @@ table.tbl tbody tr:last-child td{border-bottom:none}
       </div>
       <div style="padding:14px 22px 8px;flex-shrink:0">
         <input id="mrp-search" type="text" placeholder="Cari kode RUP atau nama paket..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:9px 12px;font-size:13px;outline:none" oninput="debounceSearchRup()" onfocus="this.style.borderColor='#2563EB'" onblur="this.style.borderColor='#CBD5E1'"/>
-        <div style="font-size:10.5px;color:#94A3B8;margin-top:5px">Default menampilkan RUP dari satker yang sama dengan paketnya.</div>
+        <div style="font-size:10.5px;color:#64748B;margin-top:5px">🔒 Hanya menampilkan paket RUP dari <b>Satker / OPD yang sama</b> dengan realisasi terpilih.</div>
       </div>
       <div style="padding:4px 22px 18px;overflow-y:auto;flex:1" id="mrp-results">
         <p style="font-size:12px;color:#94A3B8;text-align:center;padding:20px 0">Mencari...</p>
@@ -2904,7 +2904,7 @@ table.tbl tbody tr:last-child td{border-bottom:none}
 
         <div id="so-fields-hubungkan" style="display:none;margin-bottom:13px">
           <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">
-            Cari Paket yang Sudah Terealisasi * <span style="font-weight:400;color:#94A3B8">(ketik kode RUP lama, nama paket, kode paket, atau penyedia)</span>
+            Cari Paket yang Sudah Terealisasi * <span style="font-weight:400;color:#94A3B8">(khusus OPD/Satker yang sama — ketik kode RUP lama, nama paket, kode paket, atau penyedia)</span>
           </label>
           <input id="so-hub-q" type="text" autocomplete="off"
                  placeholder="Contoh: 67064181, DED, Cipta Prima, atau kode paket..."
@@ -4657,9 +4657,23 @@ async function runRupSearch() {
   const box = document.getElementById('mrp-results');
   box.innerHTML = '<p style="font-size:12px;color:#94A3B8;text-align:center;padding:20px 0">Mencari...</p>';
   try {
-    const res = await api({ action:'searchRupCandidates', periode: ctx.periode, kode_satker: ctx.kode_satker, keyword, per_page: 25 });
+    const res = await api({
+      action:'searchRupCandidates',
+      periode: ctx.periode,
+      kode_satker: ctx.kode_satker || undefined,
+      nama_satker: ctx.nama_satker || undefined,
+      kode_paket: ctx.kode_paket || undefined,
+      keyword,
+      per_page: 25,
+    });
     if (res.status !== 'success') throw new Error(res.message || 'Gagal mencari RUP.');
-    const items = res.data.items || [];
+    const targetSatker = String(ctx.kode_satker || '').trim();
+    const targetNama = String(ctx.nama_satker || '').trim().toLowerCase();
+    const items = (res.data.items || []).filter(it => {
+      if (targetSatker) return String(it.kode_satker || '').trim() === targetSatker;
+      if (targetNama) return String(it.nama_satker || '').trim().toLowerCase() === targetNama;
+      return true;
+    });
     box.innerHTML = items.length ? items.map(it => `
       <div style="border:1px solid #E2E8F0;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px">
         <div style="min-width:0">
@@ -4668,7 +4682,7 @@ async function runRupSearch() {
           <div style="font-size:11px;color:#16A34A;font-weight:600;margin-top:2px">${IDRf(it.pagu||0)}</div>
         </div>
         <button type="button" onclick='confirmMatchRup(${JSON.stringify(it.kode_rup)})' style="flex-shrink:0;font-size:11px;padding:6px 13px;border-radius:6px;border:none;background:#1E3A5F;color:#fff;font-weight:700;cursor:pointer">Pilih</button>
-      </div>`).join('') : `<p style="font-size:12px;color:#94A3B8;text-align:center;padding:20px 0">Tidak ada RUP yang cocok. Coba kata kunci lain.</p>`;
+      </div>`).join('') : `<p style="font-size:12px;color:#94A3B8;text-align:center;padding:20px 0">Tidak ada RUP dari OPD/Satker yang sama (${ctx.nama_satker || ctx.kode_satker || 'terpilih'}) yang cocok. Coba kata kunci lain.</p>`;
   } catch(e) {
     box.innerHTML = `<div class="error-state">⚠ ${e.message}</div>`;
   }
@@ -4928,7 +4942,8 @@ function openStatusOverrideModal(row, context) {
   document.getElementById('so-real-q').value = '';
   document.getElementById('so-real-linked').style.display = linked ? 'block' : 'none';
   if (linked) document.getElementById('so-real-linked-label').textContent = `${row.kode_paket} — ${(row.nama_paket_realisasi||'').slice(0,45)}`;
-  SO_REAL_KODE_SATKER = row.kode_satker || '';   // dipakai untuk prioritaskan hasil pencarian dari satker yang sama
+  SO_REAL_KODE_SATKER = row.kode_satker || '';   // dipakai untuk mengunci hasil pencarian hanya dari satker/OPD yang sama
+  SO_REAL_NAMA_SATKER = row.nama_satker || '';
 
   // Reset tab Hubungkan Realisasi
   if (document.getElementById('so-hub-q')) document.getElementById('so-hub-q').value = '';
@@ -4987,20 +5002,29 @@ async function runSoHubSearch() {
   const box = document.getElementById('so-hub-list');
   if (!box) return;
   const keyword = (document.getElementById('so-hub-q')?.value || '').trim();
+  const targetRup = (document.getElementById('so-kode-rup')?.value || '').trim();
   box.innerHTML = '<div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Mencari paket realisasi...</div>';
   try {
     const res = await api({
       action: 'searchRealisasiCandidates',
       periode: getPeriode(),
       kode_satker: SO_REAL_KODE_SATKER || undefined,
+      nama_satker: SO_REAL_NAMA_SATKER || undefined,
+      target_kode_rup: targetRup || undefined,
       keyword,
       include_matched: true,
       per_page: 30,
     });
     if (res.status !== 'success') throw new Error(res.message || 'Gagal mencari realisasi.');
-    const items = res.data?.items || [];
+    const targetSatker = String(SO_REAL_KODE_SATKER || '').trim();
+    const targetNama = String(SO_REAL_NAMA_SATKER || '').trim().toLowerCase();
+    const items = (res.data?.items || []).filter(it => {
+      if (targetSatker) return String(it.kode_satker || '').trim() === targetSatker;
+      if (targetNama) return String(it.nama_satker || '').trim().toLowerCase() === targetNama;
+      return true;
+    });
     if (!items.length) {
-      box.innerHTML = '<div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Tidak ada paket realisasi yang cocok. Coba ketik nama penyedia, kode paket, atau kode RUP lama.</div>';
+      box.innerHTML = `<div style="font-size:12px;color:#94A3B8;text-align:center;padding:14px">Tidak ada paket realisasi pada OPD/Satker yang sama (${SO_REAL_NAMA_SATKER || SO_REAL_KODE_SATKER || 'terpilih'}) yang cocok. Coba kata kunci lain.</div>`;
       return;
     }
     box.innerHTML = items.map(it => {
@@ -5042,7 +5066,8 @@ document.addEventListener('DOMContentLoaded', () => {
 // ------------------------------------------------------------
 let SO_REAL_CACHE = null;        // cache list unmatched realisasi utk periode aktif
 let SO_REAL_PERIODE = null;      // periode yang sedang di-cache
-let SO_REAL_KODE_SATKER = '';    // satker baris RUP yang sedang diedit (utk prioritas urutan hasil)
+let SO_REAL_KODE_SATKER = '';    // kode_satker baris RUP yang sedang diedit
+let SO_REAL_NAMA_SATKER = '';    // nama_satker baris RUP yang sedang diedit
 
 async function soRealFetch() {
   const periode = getPeriode();
@@ -5056,19 +5081,21 @@ async function soRealFetch() {
 function soRealRenderList(items, keyword) {
   const listEl = document.getElementById('so-real-list');
   const kw = (keyword||'').trim().toLowerCase();
-  let filtered = kw ? items.filter(x =>
+  const targetKode = String(SO_REAL_KODE_SATKER || '').trim();
+  const targetNama = String(SO_REAL_NAMA_SATKER || '').trim().toLowerCase();
+  const sameSatker = items.filter(x => {
+    if (targetKode) return String(x.kode_satker || '').trim() === targetKode;
+    if (targetNama) return String(x.nama_satker || '').trim().toLowerCase() === targetNama;
+    return true;
+  });
+  let filtered = kw ? sameSatker.filter(x =>
     String(x.kode_paket||'').toLowerCase().includes(kw) ||
-    String(x.nama_paket_realisasi||'').toLowerCase().includes(kw) ||
-    String(x.nama_satker||'').toLowerCase().includes(kw)
-  ) : items;
-  // Prioritaskan paket dari satker yang sama dengan baris RUP yang sedang diedit
-  filtered = [...filtered].sort((a,b) =>
-    (b.nama_satker===SO_REAL_KODE_SATKER || b.kode_satker===SO_REAL_KODE_SATKER ? 1 : 0) -
-    (a.nama_satker===SO_REAL_KODE_SATKER || a.kode_satker===SO_REAL_KODE_SATKER ? 1 : 0)
-  ).slice(0, 40);
+    String(x.nama_paket_realisasi||'').toLowerCase().includes(kw)
+  ) : sameSatker;
+  filtered = filtered.slice(0, 40);
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="combo-empty">Tidak ada paket Realisasi yang belum ter-match cocok dengan pencarian ini</div>`;
+    listEl.innerHTML = `<div class="combo-empty">Tidak ada paket Realisasi belum ter-match pada OPD/Satker yang sama</div>`;
     return;
   }
   listEl.innerHTML = filtered.map(x => `

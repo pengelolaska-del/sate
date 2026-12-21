@@ -110,23 +110,41 @@ export class ManualDataService {
 
   async searchRupCandidates(p: Record<string, any>) {
     const keyword = String(p.keyword ?? "").trim();
-    const kode_satker = String(p.kode_satker ?? "").trim() || null;
+    let kode_satker = String(p.kode_satker ?? "").trim() || null;
+    let nama_satker = String(p.nama_satker ?? "").trim() || null;
+    const kode_paket = String(p.kode_paket ?? "").trim() || null;
     const periode = String(p.periode ?? "").trim() || null;
     const perPage = Math.min(50, Math.max(1, Number(p.per_page ?? 25)));
+
+    let targetPeriode = periode;
+    if (!targetPeriode) {
+      const latest = await this.sql`SELECT MAX(periode) AS p FROM rup_records`;
+      targetPeriode = latest[0]?.p ?? null;
+    }
+
+    if (!kode_satker && kode_paket) {
+      const ref = targetPeriode
+        ? await this.sql`SELECT kode_satker, nama_satker FROM realisasi_records WHERE kode_paket = ${kode_paket} AND periode = ${targetPeriode} LIMIT 1`
+        : await this.sql`SELECT kode_satker, nama_satker FROM realisasi_records WHERE kode_paket = ${kode_paket} ORDER BY periode DESC LIMIT 1`;
+      if (ref.length > 0) {
+        kode_satker = String(ref[0].kode_satker ?? "").trim() || null;
+        nama_satker = nama_satker || (String(ref[0].nama_satker ?? "").trim() || null);
+      }
+    }
 
     const terms = keyword.length >= 2 ? N.keywords(keyword) : [];
     const conditions: string[] = [];
     const params: any[] = [];
     let idx = 1;
 
-    if (periode) {
-      conditions.push(`periode = $${idx}`); params.push(periode); idx++;
-    } else {
-      const latest = await this.sql`SELECT MAX(periode) AS p FROM rup_records`;
-      const latestPeriode = latest[0]?.p;
-      if (latestPeriode) { conditions.push(`periode = $${idx}`); params.push(latestPeriode); idx++; }
+    if (targetPeriode) {
+      conditions.push(`periode = $${idx}`); params.push(targetPeriode); idx++;
     }
-    if (kode_satker) { conditions.push(`kode_satker = $${idx}`); params.push(kode_satker); idx++; }
+    if (kode_satker) {
+      conditions.push(`TRIM(COALESCE(kode_satker, '')) = $${idx}`); params.push(kode_satker); idx++;
+    } else if (nama_satker) {
+      conditions.push(`LOWER(TRIM(COALESCE(nama_satker, ''))) = LOWER($${idx})`); params.push(nama_satker); idx++;
+    }
     if (terms.length > 0) {
       const orParts = terms.map(() => {
         const r = `(nama_paket ILIKE $${idx} OR kode_rup ILIKE $${idx})`;
@@ -157,7 +175,9 @@ export class ManualDataService {
 
   async searchRealisasiCandidates(p: Record<string, any>) {
     const keyword = String(p.keyword ?? "").trim();
-    const kode_satker = String(p.kode_satker ?? "").trim() || null;
+    let kode_satker = String(p.kode_satker ?? "").trim() || null;
+    let nama_satker = String(p.nama_satker ?? "").trim() || null;
+    const target_kode_rup = String(p.target_kode_rup ?? p.kode_rup ?? "").trim() || null;
     const periode = String(p.periode ?? "").trim() || null;
     const includeMatched = [true, "true", "1", 1].includes(p.include_matched ?? true);
     const perPage = Math.min(100, Math.max(1, Number(p.per_page ?? 30)));
@@ -169,6 +189,17 @@ export class ManualDataService {
     }
     if (!pr) return Api.ok({ items: [] });
 
+    if (!kode_satker && target_kode_rup) {
+      const ref = await this.sql`
+        SELECT kode_satker, nama_satker FROM rup_records
+        WHERE TRIM(kode_rup) = ${target_kode_rup} AND periode = ${pr}
+        LIMIT 1`;
+      if (ref.length > 0) {
+        kode_satker = String(ref[0].kode_satker ?? "").trim() || null;
+        nama_satker = nama_satker || (String(ref[0].nama_satker ?? "").trim() || null);
+      }
+    }
+
     const terms = keyword.length >= 2 ? N.keywords(keyword) : [];
     const conditions: string[] = [`r.periode = $1`];
     const params: any[] = [pr];
@@ -177,26 +208,23 @@ export class ManualDataService {
     if (!includeMatched) {
       conditions.push(`m.matching_id IS NULL`);
     }
+    if (kode_satker) {
+      conditions.push(`TRIM(COALESCE(r.kode_satker, '')) = $${idx}`);
+      params.push(kode_satker);
+      idx++;
+    } else if (nama_satker) {
+      conditions.push(`LOWER(TRIM(COALESCE(r.nama_satker, ''))) = LOWER($${idx})`);
+      params.push(nama_satker);
+      idx++;
+    }
     if (terms.length > 0) {
       const termClauses = terms.map(() => {
-        const c = `(COALESCE(r.nama_paket,'') ILIKE $${idx} OR COALESCE(r.kode_paket,'') ILIKE $${idx} OR COALESCE(r.kode_rup,'') ILIKE $${idx} OR COALESCE(r.nama_penyedia,'') ILIKE $${idx} OR COALESCE(r.nama_satker,'') ILIKE $${idx})`;
+        const c = `(COALESCE(r.nama_paket,'') ILIKE $${idx} OR COALESCE(r.kode_paket,'') ILIKE $${idx} OR COALESCE(r.kode_rup,'') ILIKE $${idx} OR COALESCE(r.nama_penyedia,'') ILIKE $${idx})`;
         idx++;
         return c;
       });
       conditions.push(`(${termClauses.join(" AND ")})`);
       params.push(...terms.map((t: string) => `%${t}%`));
-    } else if (kode_satker) {
-      // Tanpa keyword: prioritaskan satker yang sama agar langsung relevan
-      conditions.push(`r.kode_satker = $${idx}`);
-      params.push(kode_satker);
-      idx++;
-    }
-
-    let satkerOrder = "1";
-    if (kode_satker) {
-      satkerOrder = `(CASE WHEN r.kode_satker = $${idx} THEN 0 ELSE 1 END)`;
-      params.push(kode_satker);
-      idx++;
     }
 
     const where = `WHERE ${conditions.join(" AND ")}`;
@@ -210,7 +238,6 @@ export class ManualDataService {
          ON m.periode = r.periode AND m.kode_paket = r.kode_paket AND m.status_matching = 'MATCHED'
        ${where}
        ORDER BY (CASE WHEN m.matching_id IS NULL THEN 0 ELSE 1 END),
-                ${satkerOrder},
                 (CASE WHEN COALESCE(TRIM(r.kode_rup),'') <> '' THEN 0 ELSE 1 END),
                 r.nilai_kontrak DESC
        LIMIT $${idx}`,
@@ -257,6 +284,27 @@ export class ManualDataService {
         const latest = await this.sql`
           SELECT MAX(periode) AS p FROM realisasi_records WHERE kode_paket = ${kode_paket}`;
         if (latest[0]?.p) targetPeriodes = [String(latest[0].p)];
+      }
+    }
+
+    // Validasi bahwa RUP dan Realisasi berasal dari OPD/Satker yang sama
+    const rupMeta = await this.sql`
+      SELECT kode_satker, nama_satker FROM rup_records
+      WHERE TRIM(kode_rup) = ${kode_rup}
+        ${targetPeriodes.length > 0 ? this.sql`AND periode = ANY(${targetPeriodes})` : this.sql``}
+      ORDER BY periode DESC LIMIT 1`;
+    const realMeta = await this.sql`
+      SELECT kode_satker, nama_satker FROM realisasi_records
+      WHERE kode_paket = ${kode_paket}
+        ${targetPeriodes.length > 0 ? this.sql`AND periode = ANY(${targetPeriodes})` : this.sql``}
+      ORDER BY periode DESC LIMIT 1`;
+    if (rupMeta.length > 0 && realMeta.length > 0) {
+      const ksRup = String(rupMeta[0].kode_satker ?? "").trim();
+      const ksReal = String(realMeta[0].kode_satker ?? "").trim();
+      if (ksRup && ksReal && ksRup !== ksReal) {
+        throw new ApiException(
+          `Tidak dapat menghubungkan paket dari OPD/Satker berbeda: RUP (${rupMeta[0].nama_satker || ksRup}) vs Realisasi (${realMeta[0].nama_satker || ksReal}).`
+        );
       }
     }
 
