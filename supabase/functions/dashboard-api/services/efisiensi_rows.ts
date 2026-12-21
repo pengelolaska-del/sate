@@ -11,16 +11,24 @@ export class EfisiensiRowsService {
     return s === "Belum Berproses" ? "Sedang Berjalan" : s;
   }
 
-  async selesaiSebelumnya(periode: string | null): Promise<Record<string, any>> {
-    if (!periode) return {};
-    const tahun = periode.split("-")[0];
-    const rows = await this.sql`
-      SELECT periode, kode_paket, nama_paket, nama_satker, kode_satker, nilai_kontrak, sumber_transaksi, status_paket_asli
-      FROM realisasi_records
-      WHERE periode LIKE ${tahun + '-%'} AND periode < ${periode}
-        AND status_paket = 'Selesai'
-        AND COALESCE(TRIM(kode_paket), '') <> ''
-      ORDER BY periode, id`;
+  async selesaiSebelumnya(periode: string | null, tahun: string | null = null): Promise<Record<string, any>> {
+    const th = periode ? periode.split("-")[0] : (tahun ?? "");
+    if (!th) return {};
+    const rows = periode
+      ? await this.sql`
+          SELECT periode, kode_paket, nama_paket, nama_satker, kode_satker, nilai_kontrak, sumber_transaksi, status_paket_asli
+          FROM realisasi_records
+          WHERE periode LIKE ${th + '-%'} AND periode < ${periode}
+            AND status_paket = 'Selesai'
+            AND COALESCE(TRIM(kode_paket), '') <> ''
+          ORDER BY periode, id`
+      : await this.sql`
+          SELECT periode, kode_paket, nama_paket, nama_satker, kode_satker, nilai_kontrak, sumber_transaksi, status_paket_asli
+          FROM realisasi_records
+          WHERE periode LIKE ${th + '-%'}
+            AND status_paket = 'Selesai'
+            AND COALESCE(TRIM(kode_paket), '') <> ''
+          ORDER BY periode, id`;
     const map: Record<string, any> = {};
     for (const r of rows) {
       map[String(r.kode_paket).trim()] = {
@@ -49,7 +57,7 @@ export class EfisiensiRowsService {
     const periodes = await this.resolvePeriodes(periode, tahun);
     const excludeRows = await this.sql`SELECT metode FROM efisiensi_exclude_metode`;
     const excludeSet = new Set(excludeRows.map((r: any) => r.metode));
-    const prev = periode ? await this.selesaiSebelumnya(periode) : {};
+    const prev = await this.selesaiSebelumnya(periode ?? null, tahun ?? null);
     const manualPaguRows = await this.sql`SELECT kode_paket, pagu FROM manual_pagu`;
     const manualPagu: Record<string, number> = {};
     for (const r of manualPaguRows) manualPagu[r.kode_paket] = Number(r.pagu);
@@ -72,7 +80,9 @@ export class EfisiensiRowsService {
     const rows: any[] = [];
     const matchedRaw: any[] = [];
 
-    for (const pr of periodes) {
+    // Saat mode 1 tahun penuh (!periode), iterasi dari bulan terbaru agar snapshot kontrak & status terbaru yang dipakai
+    const iterPeriodes = periode ? periodes : [...periodes].reverse();
+    for (const pr of iterPeriodes) {
       const matching = await this.sql`SELECT id, kode_rup, kode_paket, kode_satker, nama_satker,
         nama_paket_rup, nama_paket_realisasi, pagu_rup, nilai_kontrak, status_matching
         FROM matching_results WHERE periode = ${pr} ORDER BY id`;

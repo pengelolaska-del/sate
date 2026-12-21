@@ -264,6 +264,134 @@ export class AnalisisService {
     return Api.ok(castAll(await this.sql`SELECT * FROM manual_pagu ORDER BY id`));
   }
 
+  async analisisTahunan(p: Record<string, any>) {
+    let tahun = String(p.tahun ?? "").trim();
+    if (!tahun) {
+      const avail = await this.periodes.availablePeriodes();
+      tahun = avail.length > 0 ? avail[0].split("-")[0] : String(new Date().getFullYear());
+    }
+    const periodes = await this.efisiensi.resolvePeriodes(null, tahun);
+    const excludeSet = new Set(await this.excludedList());
+
+    const months: any[] = [];
+    const dimKeys: Record<string, Set<string>> = {
+      sumber_transaksi: new Set<string>(),
+      metode: new Set<string>(),
+      jenis: new Set<string>(),
+    };
+
+    for (const pr of periodes) {
+      const built = await this.efisiensi.build(pr, null);
+      const filtered = this.filterRows(built.rows, p, true);
+
+      const dims: Record<string, Record<string, Record<string, any>>> = {
+        sumber_transaksi: { all: {}, selesai: {}, berjalan: {} },
+        metode:           { all: {}, selesai: {}, berjalan: {} },
+        jenis:            { all: {}, selesai: {}, berjalan: {} },
+      };
+
+      const tot = {
+        all:      { jumlah: 0, jumlah_selesai: 0, jumlah_berjalan: 0, jumlah_belum_match: 0, jumlah_ikut_efi: 0, total_pagu: 0, total_kontrak: 0 },
+        selesai:  { jumlah: 0, jumlah_belum_match: 0, jumlah_ikut_efi: 0, total_pagu: 0, total_kontrak: 0 },
+        berjalan: { jumlah: 0, jumlah_belum_match: 0, jumlah_ikut_efi: 0, total_pagu: 0, total_kontrak: 0 },
+      };
+
+      const addTo = (b: any, r: any, ikut: boolean, belumMatch: boolean) => {
+        b.jumlah++;
+        if (belumMatch) b.jumlah_belum_match++;
+        if (ikut) {
+          b.jumlah_ikut_efi++;
+          b.total_pagu += Number(r.pagu ?? 0);
+          b.total_kontrak += Number(r.nilai_kontrak ?? 0);
+        } else {
+          // Untuk volume kontrak keseluruhan saat metode dikecualikan dari efisiensi:
+          // tetap catat total_kontrak_semua agar nilai kontrak tidak hilang
+          b.total_kontrak_semua = (b.total_kontrak_semua ?? 0) + Number(r.nilai_kontrak ?? 0);
+        }
+        if (ikut) b.total_kontrak_semua = (b.total_kontrak_semua ?? 0) + Number(r.nilai_kontrak ?? 0);
+      };
+
+      for (const r of filtered) {
+        const ikut = !r.excluded_dari_efisiensi;
+        const belumMatch = !!r.is_unmatched && !r.is_manual_pagu;
+        const st = r.status_realisasi;
+        const statuses: ("all" | "selesai" | "berjalan")[] = ["all"];
+        if (st === "Selesai") { statuses.push("selesai"); tot.all.jumlah_selesai++; }
+        else if (st === "Sedang Berjalan") { statuses.push("berjalan"); tot.all.jumlah_berjalan++; }
+
+        const labels: Record<string, string> = {
+          sumber_transaksi: (r.sumber_transaksi ?? "") || "(Tidak Diketahui)",
+          metode: (r.metode_pengadaan ?? "") || "(Tidak Diketahui)",
+          jenis: (r.jenis_pengadaan ?? "") || "(Tidak Diketahui)",
+        };
+
+        for (const w of statuses) {
+          addTo(tot[w], r, ikut, belumMatch);
+          for (const [dim, lbl] of Object.entries(labels)) {
+            dimKeys[dim].add(lbl);
+            dims[dim][w][lbl] ??= {
+              label: lbl, jumlah: 0, jumlah_belum_match: 0, jumlah_ikut_efi: 0,
+              total_pagu: 0, total_kontrak: 0, total_kontrak_semua: 0,
+            };
+            addTo(dims[dim][w][lbl], r, ikut, belumMatch);
+          }
+        }
+      }
+
+      const finalizeBucket = (b: any) => {
+        const efi = b.total_pagu - b.total_kontrak;
+        return {
+          ...b,
+          efisiensi: efi,
+          persen_efisiensi: b.total_pagu > 0 ? Math.round(efi / b.total_pagu * 10000) / 100 : 0,
+          ada_data_efisiensi: b.jumlah_ikut_efi > 0,
+        };
+      };
+
+      const finalizeDim = (map: Record<string, Record<string, any>>) => {
+        const out: Record<string, Record<string, any>> = {};
+        for (const st of ["all", "selesai", "berjalan"]) {
+          out[st] = {};
+          for (const [k, b] of Object.entries(map[st])) out[st][k] = finalizeBucket(b);
+        }
+        return out;
+      };
+
+      months.push({
+        periode: pr,
+        summary: {
+          all: finalizeBucket(tot.all),
+          selesai: finalizeBucket(tot.selesai),
+          berjalan: finalizeBucket(tot.berjalan),
+        },
+        sumber_transaksi: finalizeDim(dims.sumber_transaksi),
+        metode: finalizeDim(dims.metode),
+        jenis: finalizeDim(dims.jenis),
+      });
+    }
+
+    const orderDim = (dim: string) => {
+      const last = months[months.length - 1];
+      return [...dimKeys[dim]].sort((a, b) => {
+        const va = last?.[dim]?.all?.[a]?.total_kontrak_semua ?? 0;
+        const vb = last?.[dim]?.all?.[b]?.total_kontrak_semua ?? 0;
+        return (vb - va) || a.localeCompare(b);
+      });
+    };
+
+    return Api.ok({
+      tahun,
+      periodes,
+      metode_excluded: [...excludeSet],
+      dimensions: {
+        sumber_transaksi: orderDim("sumber_transaksi"),
+        metode: orderDim("metode"),
+        jenis: orderDim("jenis"),
+      },
+      months,
+    });
+  }
+
   private async excludedList(): Promise<string[]> {
     const rows = await this.sql`SELECT metode FROM efisiensi_exclude_metode`;
     return rows.map((r: any) => String(r.metode).trim()).filter((m: string) => m !== "");

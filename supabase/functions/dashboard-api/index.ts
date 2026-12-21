@@ -77,6 +77,7 @@ function buildActions(sql: any): Record<string, ActionEntry> {
     listEfisiensiExcludeMetode: [p => analisisSvc.listExcludeMetode(p),     false],
     saveEfisiensiExcludeMetode: [p => analisisSvc.saveExcludeMetode(p),     true],
     listManualPagu:           [p => analisisSvc.listManualPagu(p),          false],
+    analisisTahunan:          [p => analisisSvc.analisisTahunan(p),         false],
 
     laporanRekap:             [p => rekapSvc.laporanRekap(p),              false],
     recapJenisPengadaan:      [p => rekapSvc.recapJenisPengadaan(p),       false],

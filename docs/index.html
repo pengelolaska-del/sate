@@ -867,6 +867,62 @@ table.tbl tbody tr:last-child td{border-bottom:none}
 @keyframes secIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.section.active,.scard,.nav-link{animation:none!important;transition:none!important}}
 @media (max-width:640px){.page-hero{padding:18px;border-radius:16px}.page-hero .page-title{font-size:19px}}
+
+/* Analisis Tahunan — Tabel Bulanan & Narasi */
+.an-controls-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 16px;
+  box-shadow:var(--shd);margin-bottom:14px;
+}
+.an-narrative-box{
+  background:linear-gradient(135deg,#F8FAFF 0%,#F5F3FF 100%);
+  border:1px solid #DDD6FE;border-left:4px solid #6D28D9;
+  border-radius:12px;padding:14px 16px;margin-top:12px;
+  font-size:12.5px;line-height:1.6;color:#1E293B;
+}
+.an-narrative-box.overall{
+  background:linear-gradient(135deg,#EFF6FF 0%,#F5F3FF 100%);
+  border-color:#C7D2FE;border-left-color:#4F46E5;margin-top:14px;margin-bottom:4px;
+}
+.an-narrative-title{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:12.5px;font-weight:800;color:#312E81;margin-bottom:8px;letter-spacing:.01em;
+}
+.an-narrative-scope{
+  font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:999px;
+  background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE;
+}
+.an-narrative-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.an-narrative-list li b{color:#0F1C2E}
+.an-matrix-wrap{overflow-x:auto;max-width:100%}
+table.an-matrix{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+table.an-matrix th,table.an-matrix td{
+  padding:9px 11px;border-bottom:1px solid #E2E8F0;border-right:1px solid #F1F5F9;vertical-align:middle;
+}
+table.an-matrix th:first-child,table.an-matrix td:first-child{
+  position:sticky;left:0;z-index:2;background:#fff;
+  border-right:2px solid #CBD5E1;min-width:190px;max-width:250px;white-space:normal;
+}
+table.an-matrix thead th{
+  background:linear-gradient(180deg,#16263F,#0F1C2E);color:#CBD5E1;
+  font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;text-align:right;
+}
+table.an-matrix thead th:first-child{z-index:4;background:#0F1C2E;text-align:left;color:#fff}
+table.an-matrix thead th.an-th-delta{background:#1E293B;color:#E2E8F0;border-left:2px solid #334155}
+table.an-matrix tbody tr:hover td{background:#EFF6FF}
+table.an-matrix tbody tr:hover td:first-child{background:#EFF6FF}
+table.an-matrix tr.an-total-row td{
+  background:#F1F5F9;font-weight:800;color:#0F1C2E;border-top:2px solid #94A3B8;border-bottom:2px solid #94A3B8;
+}
+table.an-matrix tr.an-total-row td:first-child{background:#F1F5F9}
+table.an-matrix td.an-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
+.an-cell-main{font-weight:700;color:#0F1C2E;font-size:12px;line-height:1.25}
+.an-cell-sub{font-size:10px;color:#64748B;margin-top:2px;line-height:1.2}
+.an-badge-year{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
+  font-size:11px;font-weight:700;background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE;
+}
 </style>
 </head>
 <body>
@@ -1253,14 +1309,21 @@ table.tbl tbody tr:last-child td{border-bottom:none}
 
   <!-- ===================== EFISIENSI ===================== -->
   <section id="sec-efisiensi" class="section">
-    <header class="page-hero"><span class="eyebrow">Analitik & Efisiensi</span><h1 class="page-title">Analisis</h1><p class="page-sub">Ringkasan efisiensi pengadaan — perbandingan Pagu RUP vs Nilai Kontrak per satker, metode, dan jenis pengadaan.</p></header>
+    <header class="page-hero">
+      <span class="eyebrow">Analitik Tahunan · Per Bulan</span>
+      <h1 class="page-title">Analisis Tahunan (<span id="efi-hero-year">2026</span>)</h1>
+      <p class="page-sub">Analisis menyeluruh selama <b>satu tahun penuh</b> — rincian perkembangan per bulan berdasarkan <b>Sumber Transaksi</b>, <b>Metode Pengadaan</b>, dan <b>Jenis Pengadaan</b>, lengkap dengan narasi otomatis berbasis tabel.</p>
+    </header>
 
     <!-- Filter Panel -->
     <div class="filter-panel">
       <div class="filter-header" id="fh-efi">
         <div>
-          <div class="filter-title">Filter Data</div>
-          <div class="filter-sub">Filter berpengaruh pada KPI, jumlah paket, dan tabel per satker</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="filter-title">Filter Data Tahunan</div>
+            <span class="an-badge-year" id="efi-scope-badge">📅 Cakupan: 1 Tahun Penuh (mengikuti pilihan Tahun di atas)</span>
+          </div>
+          <div class="filter-sub">Filter berlaku seragam pada KPI, tabel rincian per bulan, narasi, grafik, dan tabel per satker</div>
         </div>
         <svg class="filter-chevron open" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M19 9l-7 7-7-7"/></svg>
       </div>
@@ -1350,14 +1413,95 @@ table.tbl tbody tr:last-child td{border-bottom:none}
       </div>
     </div>
 
-    <div class="group-title">Grafik</div>
+    <!-- Narasi Ringkasan Eksekutif Tahunan -->
+    <div class="an-narrative-box overall" id="efi-narrative-overall" style="display:none"></div>
+
+    <!-- Rincian Per Bulan Selama Satu Tahun (Sumber Transaksi, Metode, Jenis) -->
+    <div class="group-title">Analisis Per Bulan Selama Satu Tahun</div>
+    <div class="an-controls-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:11.5px;font-weight:700;color:#475569">Status Data:</span>
+        <div class="seg-tabs" id="an-status-tabs">
+          <button type="button" class="seg-tab active" data-st="all" onclick="switchAnalisisStatus('all')">📊 Semua Terealisasi</button>
+          <button type="button" class="seg-tab" data-st="selesai" onclick="switchAnalisisStatus('selesai')">✅ Selesai (Efisiensi)</button>
+          <button type="button" class="seg-tab" data-st="berjalan" onclick="switchAnalisisStatus('berjalan')">🔄 Sedang Berjalan</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:11.5px;font-weight:700;color:#475569">Metrik Tabel:</span>
+        <div class="seg-tabs" id="an-metric-tabs">
+          <button type="button" class="seg-tab active" data-mt="kontrak" onclick="switchAnalisisMetric('kontrak')">💰 Kontrak &amp; Paket</button>
+          <button type="button" class="seg-tab" data-mt="efisiensi" onclick="switchAnalisisMetric('efisiensi')">💡 Efisiensi (Rp &amp; %)</button>
+          <button type="button" class="seg-tab" data-mt="paket" onclick="switchAnalisisMetric('paket')">📦 Jumlah Paket</button>
+          <button type="button" class="seg-tab" data-mt="pagu" onclick="switchAnalisisMetric('pagu')">📋 Pagu RUP</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="exportAnalisisTahunanCSV()" title="Download seluruh tabel bulanan Sumber Transaksi, Metode, dan Jenis dalam satu file CSV">
+          ⬇ Export CSV Bulanan
+        </button>
+      </div>
+    </div>
+
+    <!-- 1) Rincian Per Bulan: Sumber Transaksi -->
+    <div class="tbl-wrap" style="margin-bottom:16px">
+      <div class="tbl-topbar" style="flex-wrap:wrap;gap:8px">
+        <span class="tbl-topbar-info" id="an-tr-title">1. Perkembangan Per Bulan berdasarkan Sumber Transaksi</span>
+        <span class="an-badge-year" id="an-tr-badge">Memuat...</span>
+      </div>
+      <div class="an-matrix-wrap" id="an-tr-wrap">
+        <div class="empty-state" style="padding:28px"><div class="spin"></div><p style="margin-top:8px">Menghitung rincian bulanan Sumber Transaksi...</p></div>
+      </div>
+      <div style="padding:0 14px 14px" id="an-tr-narasi-wrap"></div>
+    </div>
+
+    <!-- 2) Rincian Per Bulan: Metode Pengadaan -->
+    <div class="tbl-wrap" style="margin-bottom:16px">
+      <div class="tbl-topbar" style="flex-wrap:wrap;gap:8px">
+        <span class="tbl-topbar-info" id="an-mt-title">2. Perkembangan Per Bulan berdasarkan Metode Pengadaan</span>
+        <span class="an-badge-year" id="an-mt-badge">Memuat...</span>
+      </div>
+      <div class="an-matrix-wrap" id="an-mt-wrap">
+        <div class="empty-state" style="padding:28px"><div class="spin"></div><p style="margin-top:8px">Menghitung rincian bulanan Metode Pengadaan...</p></div>
+      </div>
+      <div style="padding:0 14px 14px" id="an-mt-narasi-wrap"></div>
+    </div>
+
+    <!-- 3) Rincian Per Bulan: Jenis Pengadaan -->
+    <div class="tbl-wrap" style="margin-bottom:16px">
+      <div class="tbl-topbar" style="flex-wrap:wrap;gap:8px">
+        <span class="tbl-topbar-info" id="an-jn-title">3. Perkembangan Per Bulan berdasarkan Jenis Pengadaan</span>
+        <span class="an-badge-year" id="an-jn-badge">Memuat...</span>
+      </div>
+      <div class="an-matrix-wrap" id="an-jn-wrap">
+        <div class="empty-state" style="padding:28px"><div class="spin"></div><p style="margin-top:8px">Menghitung rincian bulanan Jenis Pengadaan...</p></div>
+      </div>
+      <div style="padding:0 14px 14px" id="an-jn-narasi-wrap"></div>
+    </div>
+
+    <div class="group-title">Grafik Tahunan &amp; Peringkat OPD</div>
     <div class="chart-grid-2">
-      <div class="chart-card"><div class="chart-title">Tren Pagu vs Kontrak per Periode</div><div style="height:220px"><canvas id="c-tren"></canvas></div></div>
-      <div class="chart-card"><div class="chart-title">Top 10 OPD — Efisiensi Tertinggi <span style="font-weight:400;font-size:10.5px;color:#94A3B8">(tanpa E-Purchasing)</span></div><div style="height:220px"><canvas id="c-opd"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Tren Pagu vs Kontrak per Bulan (<span id="efi-tren-year">2026</span>)</div><div style="height:220px"><canvas id="c-tren"></canvas></div></div>
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+          <div class="chart-title" style="margin:0">Tren Bulanan Nilai Kontrak per Kategori</div>
+          <select id="an-chart-dim" onchange="renderAnalisisMonthlyDimChart()" style="border:1px solid #E2E8F0;border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;color:#334155;background:#F8FAFC;outline:none;cursor:pointer">
+            <option value="sumber_transaksi">Sumber Transaksi</option>
+            <option value="metode">Metode Pengadaan</option>
+            <option value="jenis">Jenis Pengadaan</option>
+          </select>
+        </div>
+        <div style="height:220px"><canvas id="c-tren-dim"></canvas></div>
+      </div>
     </div>
     <div class="chart-grid-2">
+      <div class="chart-card"><div class="chart-title">Top 10 OPD — Efisiensi Tertinggi <span style="font-weight:400;font-size:10.5px;color:#94A3B8">(Selesai, sesuai setting pengecualian)</span></div><div style="height:220px"><canvas id="c-opd"></canvas></div></div>
       <div class="chart-card"><div class="chart-title">Top 10 OPD — Paket Terbanyak (Selesai)</div><div style="height:220px"><canvas id="c-opd-paket"></canvas></div></div>
+    </div>
+    <div class="chart-grid-2">
       <div class="chart-card"><div class="chart-title">Top 10 Penyedia — Paket Terbanyak</div><div style="height:220px"><canvas id="c-penyedia-paket"></canvas></div></div>
+      <div class="chart-card">
+        <div class="chart-title">Ringkasan Efisiensi Tahunan vs Beban Belum Match</div>
+        <div style="height:220px"><canvas id="c-tren-efi"></canvas></div>
+      </div>
     </div>
 
     <div class="group-title">Perbandingan Antar Periode</div>
@@ -3227,10 +3371,10 @@ document.addEventListener('click', e => {
 });
 
 // Period change → auto refresh
-document.getElementById('g-tahun').addEventListener('change', onPeriodChange);
-document.getElementById('g-bulan').addEventListener('change', onPeriodChange);
+document.getElementById('g-tahun').addEventListener('change', () => onPeriodChange('tahun'));
+document.getElementById('g-bulan').addEventListener('change', () => onPeriodChange('bulan'));
 
-function onPeriodChange() {
+function onPeriodChange(source='bulan') {
   ['sand-sumber','sand-transaksi'].forEach(id => {
     const el = document.getElementById(id);
     if (el) delete el.dataset.enumsLoaded;
@@ -3240,7 +3384,7 @@ function onPeriodChange() {
   const active = document.querySelector('.nav-link.active')?.dataset.s;
   if      (active==='rup')        loadRUP(1);
   else if (active==='realisasi')  loadReal(1);
-  else if (active==='efisiensi')  loadEfisiensi();
+  else if (active==='efisiensi')  { if (source==='tahun') loadEfisiensi(); }
   else if (active==='sandingan')  loadSandingan(1);
   else if (active==='gabungan')   loadGabungan(1);
   else if (active==='rekap')      loadRekap();
@@ -3777,59 +3921,74 @@ async function toggleMenuNotice(chkEl) {
 }
 
 // ============================================================
-// EFISIENSI
+// EFISIENSI & ANALISIS TAHUNAN (SATU TAHUN PENUH + PER BULAN)
 // ============================================================
+const AN_YEAR = { statusTab: 'all', metricTab: 'kontrak', data: null, efiData: null };
+const BULAN_SHORT = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun',
+  '07':'Jul','08':'Ags','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
+const periodeShort = p => { const [y,m] = String(p||'').split('-'); return m ? `${BULAN_SHORT[m]||m} ${y.slice(-2)}` : (p||'—'); };
+
+function switchAnalisisStatus(st) {
+  AN_YEAR.statusTab = st;
+  document.querySelectorAll('#an-status-tabs .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+  renderAnalisisMonthlyAll();
+}
+function switchAnalisisMetric(mt) {
+  AN_YEAR.metricTab = mt;
+  document.querySelectorAll('#an-metric-tabs .seg-tab').forEach(b => b.classList.toggle('active', b.dataset.mt === mt));
+  renderAnalisisMonthlyAll();
+}
+
 async function loadEfisiensi() {
   document.getElementById('efi-tbody').innerHTML =
-    `<tr><td colspan="7"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat analisis efisiensi...</p></div></td></tr>`;
+    `<tr><td colspan="7"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat analisis tahunan...</p></div></td></tr>`;
+  ['an-tr-wrap','an-mt-wrap','an-jn-wrap'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<div class="empty-state" style="padding:24px"><div class="spin"></div><p style="margin-top:8px">Menghitung rincian bulanan...</p></div>';
+  });
+
   try {
     const tahun = document.getElementById('g-tahun').value;
-    const bulan = document.getElementById('g-bulan').value;
-    // Ikut BULAN kalau dipilih (konsisten dgn Sandingan RUP/RUP/Realisasi) —
-    // kosongkan BULAN ("Semua") untuk melihat akumulasi satu tahun penuh.
-    const periode = bulan ? tahun + '-' + bulan : undefined;
+    if (document.getElementById('efi-hero-year')) document.getElementById('efi-hero-year').textContent = tahun;
+    if (document.getElementById('efi-tren-year')) document.getElementById('efi-tren-year').textContent = tahun;
+    if (document.getElementById('efi-scope-badge')) document.getElementById('efi-scope-badge').textContent = `📅 Cakupan: 1 Tahun Penuh (${tahun})`;
 
-    document.getElementById('efi-pagu-sub').textContent    = periode ? `Periode: ${periode}` : 'Keseluruhan periode (semua bulan tahun ini)';
-    document.getElementById('efi-kontrak-sub').textContent = periode ? `Periode: ${periode}` : 'Keseluruhan periode (semua bulan tahun ini)';
+    document.getElementById('efi-pagu-sub').textContent    = `Posisi akumulasi tahun ${tahun} (seluruh bulan terupload)`;
+    document.getElementById('efi-kontrak-sub').textContent = `Posisi akumulasi tahun ${tahun} (seluruh bulan terupload)`;
 
-    const [efiRes, trenRes, chartsRes] = await Promise.all([
-      api({
-        action: 'listEfisiensi', tahun, periode,
-        kode_satker:      S.efiF.satker    || undefined,
-        sumber_transaksi: S.efiF.transaksi || undefined,
-        metode_pengadaan: S.efiF.metode    || undefined,
-        status_paket:     S.efiF.status    || undefined,
-      }),
-      api({action:'dashboardTren'}),
-      // Chart Top 10 OPD & Penyedia — ikut seluruh filter panel yang sama
-      // dengan tabel Efisiensi/Analisis (Satker, Sumber Transaksi, Metode,
-      // Status Paket), supaya grafik selalu menyesuaikan filter yang aktif.
-      api({
-        action:'dashboardAnalisisCharts', tahun, periode,
-        kode_satker:      S.efiF.satker    || undefined,
-        sumber_transaksi: S.efiF.transaksi || undefined,
-        metode_pengadaan: S.efiF.metode    || undefined,
-        status_paket:     S.efiF.status    || undefined,
-      }),
-    ]);
+    const commonFilter = {
+      tahun,
+      kode_satker:      S.efiF.satker    || undefined,
+      sumber_transaksi: S.efiF.transaksi || undefined,
+      metode_pengadaan: S.efiF.metode    || undefined,
+      status_paket:     S.efiF.status    || undefined,
+    };
 
-    const d    = efiRes.data||{};
-    const {aggregate=[], by_opd=[], total_pagu_filtered=0,
+    // Panggil berurutan agar aman terhadap batas memori Edge Function
+    const efiRes    = await api({ action: 'listEfisiensi', ...commonFilter });
+    const chartsRes = await api({ action: 'dashboardAnalisisCharts', ...commonFilter });
+    const tahunanRes = await api({ action: 'analisisTahunan', ...commonFilter });
+
+    const d    = efiRes.data || {};
+    AN_YEAR.efiData = d;
+    AN_YEAR.data    = tahunanRes.status === 'success' ? (tahunanRes.data || null) : null;
+
+    const {aggregate=[], total_pagu_filtered=0,
            total_kontrak_filtered=0, total_paket_filtered=0, enums={},
            metode_excluded=[],
            total_pagu_selesai_efisiensi=0, total_kontrak_selesai_efisiensi=0} = d;
-    const tren = trenRes.data||[];
-    const charts = chartsRes.data||{};
+    const charts = chartsRes.data || {};
 
-    // KPI Global (dari aggregate — tidak dipengaruhi filter transaksi/metode/status)
-    const total_pagu    = aggregate.reduce((s,r)=>s+(Number(r.total_pagu)||0),0);
-    const total_kontrak = aggregate.reduce((s,r)=>s+(Number(r.total_kontrak)||0),0);
+    // KPI Global Tahunan — gunakan snapshot bulan TERAKHIR dari dashboard_aggregates
+    // agar tidak terjumlah ganda lintas snapshot bulanan kumulatif.
+    const latestAgg = aggregate.length > 0 ? aggregate[aggregate.length - 1] : {};
+    const total_pagu    = Number(latestAgg.total_pagu || 0);
+    const total_kontrak = Number(latestAgg.total_kontrak || 0);
+    if (latestAgg.periode) {
+      document.getElementById('efi-pagu-sub').textContent    = `Akumulasi Tahun ${tahun} (s.d. ${periodeLabel(latestAgg.periode)})`;
+      document.getElementById('efi-kontrak-sub').textContent = `Akumulasi Tahun ${tahun} (s.d. ${periodeLabel(latestAgg.periode)})`;
+    }
 
-    // % Efisiensi RESMI — hanya paket yang sudah "Selesai" di data Realisasi
-    // DAN sudah tersandingkan (matched) ke RUP, DAN metodenya tidak dicentang
-    // di checklist "Metode Dikecualikan dari Efisiensi". Dihitung live oleh
-    // backend (total_pagu_selesai_efisiensi/total_kontrak_selesai_efisiensi),
-    // bukan dari snapshot statis, supaya langsung berubah saat checklist diubah.
     const total_pagu_selesai    = total_pagu_selesai_efisiensi;
     const total_kontrak_selesai = total_kontrak_selesai_efisiensi;
     const total_efi = total_pagu_selesai - total_kontrak_selesai;
@@ -3838,7 +3997,7 @@ async function loadEfisiensi() {
     document.getElementById('efi-pagu').textContent    = IDRf(total_pagu);
     document.getElementById('efi-kontrak').textContent = IDRf(total_kontrak);
     document.getElementById('efi-pct').textContent     = p_efi.toFixed(2)+'%';
-    document.getElementById('efi-nilai-sub').textContent = 'Efisiensi (paket Selesai): ' + IDRf(total_efi);
+    document.getElementById('efi-nilai-sub').textContent = `Efisiensi Tahun ${tahun} (Selesai): ${IDRf(total_efi)}`;
 
     // KPI Filtered
     const efi_f   = total_pagu_filtered - total_kontrak_filtered;
@@ -3852,7 +4011,7 @@ async function loadEfisiensi() {
     const excludeNote = metode_excluded.length ? ` · Efisiensi tanpa metode: ${metode_excluded.join(', ')}` : '';
     document.getElementById('efi-filter-desc').textContent = (hasFilter
       ? 'Filter aktif: '+([S.efiF.transaksi,S.efiF.metode,S.efiF.status].filter(Boolean).join(', ')||'Satker terpilih')
-      : 'Belum ada filter aktif') + excludeNote;
+      : `Seluruh data Tahun ${tahun}`) + excludeNote;
 
     // Fill enum dropdowns
     fillSatker('efi-satker',   enums.satker,           S.efiF.satker);
@@ -3860,24 +4019,10 @@ async function loadEfisiensi() {
     fillSelect('efi-metode',   enums.metode_pengadaan,  S.efiF.metode);
     fillSelect('efi-status',   enums.status_paket,      S.efiF.status, 'Semua status');
 
-    // Trend chart (pakai aggregate global — tidak terpengaruh filter)
-    if (S.efiCharts.tren) S.efiCharts.tren.destroy();
-    const ctx1 = document.getElementById('c-tren');
-    S.efiCharts.tren = new Chart(ctx1, {
-      type: 'line',
-      data: {
-        labels: tren.map(d=>d.periode),
-        datasets: [
-          {label:'Pagu',data:tren.map(d=>d.total_pagu),borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,.08)',tension:.35,fill:true,borderWidth:2,pointRadius:3},
-          {label:'Kontrak',data:tren.map(d=>d.total_kontrak),borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,.06)',tension:.35,fill:true,borderWidth:2,pointRadius:3},
-        ],
-      },
-      options:{responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:10}}},
-        scales:{y:{ticks:{callback:v=>IDR(v),font:{size:10}},grid:{color:'#F1F5F9'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
-    });
+    // Render seluruh tabel bulanan per dimensi + narasi + grafik tren tahunan
+    renderAnalisisMonthlyAll();
 
-    // OPD chart — Top 10 Efisiensi Tertinggi (hanya paket Selesai, sinkron dgn Sandingan RUP)
+    // OPD chart — Top 10 Efisiensi Tertinggi (hanya paket Selesai, selama 1 tahun)
     const top10 = charts.top_opd_efisiensi || [];
     if (S.efiCharts.opd) S.efiCharts.opd.destroy();
     const ctx2 = document.getElementById('c-opd');
@@ -3898,7 +4043,7 @@ async function loadEfisiensi() {
         onClick:(evt,els)=>{
           if(!els.length) return;
           const d = top10[els[0].index];
-          loadAnalisisDetail('opd_efisiensi', {kode_satker:d.kode_satker}, `Rincian Paket Selesai — ${d.nama_satker}`);
+          loadAnalisisDetail('opd_efisiensi', {kode_satker:d.kode_satker}, `Rincian Paket Selesai Tahun ${tahun} — ${d.nama_satker}`);
         },
         onHover:(evt,els)=>{ evt.native.target.style.cursor = els.length ? 'pointer':'default'; }
       }
@@ -3919,7 +4064,7 @@ async function loadEfisiensi() {
         onClick:(evt,els)=>{
           if(!els.length) return;
           const d = topOpdPaket[els[0].index];
-          loadAnalisisDetail('opd_paket', {kode_satker:d.kode_satker}, `Rincian Paket Selesai — ${d.nama_satker}`);
+          loadAnalisisDetail('opd_paket', {kode_satker:d.kode_satker}, `Rincian Paket Selesai Tahun ${tahun} — ${d.nama_satker}`);
         },
         onHover:(evt,els)=>{ evt.native.target.style.cursor = els.length ? 'pointer':'default'; }
       }
@@ -3940,7 +4085,7 @@ async function loadEfisiensi() {
         onClick:(evt,els)=>{
           if(!els.length) return;
           const d = topPenyedia[els[0].index];
-          loadAnalisisDetail('penyedia_paket', {nama_penyedia:d.nama_penyedia}, `Rincian Paket — ${d.nama_penyedia}`);
+          loadAnalisisDetail('penyedia_paket', {nama_penyedia:d.nama_penyedia}, `Rincian Paket Tahun ${tahun} — ${d.nama_penyedia}`);
         },
         onHover:(evt,els)=>{ evt.native.target.style.cursor = els.length ? 'pointer':'default'; }
       }
@@ -3950,8 +4095,6 @@ async function loadEfisiensi() {
       selesai:  d.by_opd_selesai  || [],
       berjalan: d.by_opd_berjalan || [],
     };
-    // Rincian per Sumber Transaksi / Metode / Jenis Pengadaan — sama pola,
-    // dikendalikan tab yang sama dengan tabel "Efisiensi per Satuan Kerja".
     S.efiTransaksiData = { selesai: d.by_sumber_transaksi_selesai || [], berjalan: d.by_sumber_transaksi_berjalan || [] };
     S.efiMetodeData    = { selesai: d.by_metode_selesai           || [], berjalan: d.by_metode_berjalan           || [] };
     S.efiJenisData     = { selesai: d.by_jenis_selesai            || [], berjalan: d.by_jenis_berjalan            || [] };
@@ -3963,7 +4106,428 @@ async function loadEfisiensi() {
 
   } catch(e) {
     document.getElementById('efi-tbody').innerHTML = `<tr><td colspan="7"><div class="error-state">⚠ ${e.message}</div></td></tr>`;
+    ['an-tr-wrap','an-mt-wrap','an-jn-wrap'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<div class="error-state">⚠ ${e.message}</div>`;
+    });
   }
+}
+
+function renderAnalisisMonthlyAll() {
+  const data = AN_YEAR.data;
+  if (!data || !Array.isArray(data.months) || !data.months.length) {
+    ['an-tr-wrap','an-mt-wrap','an-jn-wrap'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<div class="empty-state"><p>Belum ada data bulanan untuk tahun ini.</p></div>';
+    });
+    return;
+  }
+
+  renderAnalisisNarrativeOverall(data);
+  renderAnalisisDimMatrix('sumber_transaksi', 'Sumber Transaksi', 'an-tr-wrap', 'an-tr-badge', 'an-tr-narasi-wrap');
+  renderAnalisisDimMatrix('metode',           'Metode Pengadaan', 'an-mt-wrap', 'an-mt-badge', 'an-mt-narasi-wrap');
+  renderAnalisisDimMatrix('jenis',            'Jenis Pengadaan',  'an-jn-wrap', 'an-jn-badge', 'an-jn-narasi-wrap');
+  renderAnalisisMonthlyCharts(data);
+}
+
+function renderAnalisisNarrativeOverall(data) {
+  const el = document.getElementById('efi-narrative-overall');
+  if (!el) return;
+  const months = data.months || [];
+  const activeMonths = months.filter(m => (m.summary?.all?.jumlah || 0) > 0);
+  if (!activeMonths.length) { el.style.display = 'none'; return; }
+
+  const firstM = activeMonths[0];
+  const lastM  = activeMonths[activeMonths.length - 1];
+  const excl   = data.metode_excluded || [];
+
+  const pktFirst = firstM.summary.all.jumlah || 0;
+  const pktLast  = lastM.summary.all.jumlah || 0;
+  const pctPktGrow = pktFirst > 0 ? ((pktLast - pktFirst) / pktFirst * 100) : 0;
+
+  const ktrFirst = firstM.summary.all.total_kontrak_semua || 0;
+  const ktrLast  = lastM.summary.all.total_kontrak_semua || 0;
+  const pctKtrGrow = ktrFirst > 0 ? ((ktrLast - ktrFirst) / ktrFirst * 100) : 0;
+
+  const selLastPkt = lastM.summary.selesai.jumlah || 0;
+  const selShare   = pktLast > 0 ? (selLastPkt / pktLast * 100) : 0;
+  const selEfiRp   = lastM.summary.selesai.efisiensi || 0;
+  const selEfiPct  = lastM.summary.selesai.persen_efisiensi || 0;
+  const selEfiFirst = firstM.summary.selesai.efisiensi || 0;
+
+  const dAll = AN_YEAR.efiData || {};
+  const tahunPaguSel = dAll.total_pagu_selesai_efisiensi || 0;
+  const tahunKtrSel  = dAll.total_kontrak_selesai_efisiensi || 0;
+  const tahunEfiRp   = tahunPaguSel - tahunKtrSel;
+  const tahunEfiPct  = tahunPaguSel > 0 ? (tahunEfiRp / tahunPaguSel * 100) : 0;
+
+  const zeroMonths = months.filter(m => (m.summary?.all?.jumlah || 0) === 0).map(m => periodeShort(m.periode));
+
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="an-narrative-title">
+      <span>📝 Ringkasan Eksekutif &amp; Narasi Analisis Tahun ${data.tahun}</span>
+      <span class="an-narrative-scope">${months.length} bulan terupload (${months.map(m=>periodeShort(m.periode)).join(' · ')})</span>
+    </div>
+    <ul class="an-narrative-list">
+      <li><b>Volume &amp; Pertumbuhan Realisasi:</b> Dari <b>${periodeLabel(firstM.periode)}</b> hingga <b>${periodeLabel(lastM.periode)}</b>, jumlah paket terealisasi meningkat dari <b>${fmt(pktFirst)}</b> menjadi <b>${fmt(pktLast)} paket</b> (${pctPktGrow>=0?'+':''}${pctPktGrow.toFixed(1)}%), dengan nilai kontrak keseluruhan naik dari <b>${IDR(ktrFirst)}</b> menjadi <b>${IDR(ktrLast)}</b> (${pctKtrGrow>=0?'+':''}${pctKtrGrow.toFixed(1)}%).${zeroMonths.length ? ` <i>(${zeroMonths.join(', ')} belum memiliki data transaksi realisasi, baru perencanaan RUP.)</i>` : ''}</li>
+      <li><b>Progres Penyelesaian &amp; Efisiensi Resmi:</b> Pada posisi terbaru (<b>${periodeLabel(lastM.periode)}</b>), sebanyak <b>${fmt(selLastPkt)} paket</b> (${selShare.toFixed(1)}%) berstatus <b>Selesai</b> dengan efisiensi sebesar <b>${IDRf(selEfiRp)}</b> (<b>${selEfiPct.toFixed(2)}%</b>), bertambah <b>${IDR(selEfiRp - selEfiFirst)}</b> dibanding efisiensi selesai pada ${periodeLabel(firstM.periode)}. Secara konsolidasi 1 tahun penuh (${data.tahun}), efisiensi paket Selesai mencapai <b>${IDRf(tahunEfiRp)}</b> (<b>${tahunEfiPct.toFixed(2)}%</b>).</li>
+      ${excl.length ? `<li><b>Kebijakan Perhitungan Efisiensi:</b> Metode <b>${excl.join(', ')}</b> saat ini dikecualikan dari perhitungan pagu/efisiensi (paketnya tetap dihitung pada total jumlah &amp; nilai kontrak keseluruhan).</li>` : ''}
+    </ul>`;
+}
+
+function anMetricValues(b, mt) {
+  if (!b || !b.jumlah) return { main: '<span style="color:#CBD5E1">—</span>', sub: '', raw: 0 };
+  if (mt === 'kontrak') {
+    const val = Number(b.total_kontrak_semua ?? b.total_kontrak ?? 0);
+    const subParts = [`${fmt(b.jumlah)} pkt`];
+    if (b.ada_data_efisiensi) subParts.push(`Efi ${Number(b.persen_efisiensi||0).toFixed(1)}%`);
+    else if (b.jumlah_belum_match > 0) subParts.push(`⚠ ${fmt(b.jumlah_belum_match)} blm match`);
+    return { main: IDR(val), sub: subParts.join(' · '), raw: val };
+  }
+  if (mt === 'efisiensi') {
+    if (!b.ada_data_efisiensi) {
+      return {
+        main: '<span style="color:#94A3B8;font-style:italic;font-weight:600;font-size:11px">Belum/Dikecualikan</span>',
+        sub: `${fmt(b.jumlah)} pkt`,
+        raw: 0,
+      };
+    }
+    const efi = Number(b.efisiensi || 0);
+    const clr = efi < 0 ? '#DC2626' : '#15803D';
+    return {
+      main: `<span style="color:${clr}">${IDR(efi)}</span>`,
+      sub: `${Number(b.persen_efisiensi||0).toFixed(2)}% · ${fmt(b.jumlah_ikut_efi)} pkt`,
+      raw: efi,
+    };
+  }
+  if (mt === 'paket') {
+    return {
+      main: `${fmt(b.jumlah)}`,
+      sub: IDR(b.total_kontrak_semua ?? b.total_kontrak ?? 0),
+      raw: Number(b.jumlah || 0),
+    };
+  }
+  // pagu
+  if (!b.ada_data_efisiensi) {
+    return { main: '<span style="color:#94A3B8">—</span>', sub: `${fmt(b.jumlah)} pkt (tdk dihitung)`, raw: 0 };
+  }
+  return {
+    main: IDR(b.total_pagu || 0),
+    sub: `${fmt(b.jumlah_ikut_efi)} pkt match`,
+    raw: Number(b.total_pagu || 0),
+  };
+}
+
+function renderAnalisisDimMatrix(dimKey, dimTitle, wrapId, badgeId, narasiId) {
+  const data = AN_YEAR.data;
+  const wrap = document.getElementById(wrapId);
+  const badgeEl = document.getElementById(badgeId);
+  const narasiEl = document.getElementById(narasiId);
+  if (!wrap || !data) return;
+
+  const st = AN_YEAR.statusTab;
+  const mt = AN_YEAR.metricTab;
+  const months = data.months || [];
+  const keys = data.dimensions?.[dimKey] || [];
+  const stLbl = st === 'selesai' ? 'Selesai' : (st === 'berjalan' ? 'Sedang Berjalan' : 'Semua Terealisasi');
+  if (badgeEl) badgeEl.textContent = `${keys.length} kategori · ${stLbl}`;
+
+  if (!keys.length || !months.length) {
+    wrap.innerHTML = `<div class="empty-state" style="padding:24px"><p>Tidak ada data ${dimTitle} pada status "${stLbl}".</p></div>`;
+    if (narasiEl) narasiEl.innerHTML = '';
+    return;
+  }
+
+  const activeMonths = months.filter(m => (m.summary?.[st]?.jumlah || 0) > 0);
+  const firstActive = activeMonths[0] || months[0];
+  const lastActive  = activeMonths[activeMonths.length - 1] || months[months.length - 1];
+
+  const thMonths = months.map(m => `<th>${periodeShort(m.periode)}</th>`).join('');
+  const deltaTitle = activeMonths.length >= 2
+    ? `Δ (${periodeShort(firstActive.periode)}→${periodeShort(lastActive.periode)})`
+    : 'Posisi Akhir';
+
+  const bodyRows = keys.map(k => {
+    const cells = months.map(m => {
+      const b = m[dimKey]?.[st]?.[k];
+      const v = anMetricValues(b, mt);
+      return `<td class="an-num"><div class="an-cell-main">${v.main}</div>${v.sub ? `<div class="an-cell-sub">${v.sub}</div>` : ''}</td>`;
+    }).join('');
+
+    const bFirst = firstActive[dimKey]?.[st]?.[k];
+    const bLast  = lastActive[dimKey]?.[st]?.[k];
+    const vFirst = anMetricValues(bFirst, mt).raw;
+    const vLast  = anMetricValues(bLast, mt).raw;
+    const diff   = activeMonths.length >= 2 ? (vLast - vFirst) : vLast;
+    const pctD   = (activeMonths.length >= 2 && vFirst > 0) ? (diff / vFirst * 100) : null;
+    const dClr   = Math.abs(diff) < 1e-6 ? '#64748B' : (diff > 0 ? '#15803D' : '#DC2626');
+    const dArrow = Math.abs(diff) < 1e-6 ? '•' : (diff > 0 ? '▲' : '▼');
+    const dText  = mt === 'paket' ? `${dArrow} ${fmt(Math.abs(diff))}` : `${dArrow} ${IDR(Math.abs(diff))}`;
+
+    return `<tr>
+      <td><div style="font-weight:700;color:#0F1C2E">${k}</div></td>
+      ${cells}
+      <td class="an-num an-delta">
+        <div class="an-cell-main" style="color:${dClr}">${dText}</div>
+        ${pctD !== null ? `<div class="an-cell-sub" style="color:${dClr}">${pctD>=0?'+':''}${pctD.toFixed(1)}%</div>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Footer Total Row
+  const totCells = months.map(m => {
+    const bTot = m.summary?.[st];
+    const v = anMetricValues(bTot, mt);
+    return `<td class="an-num"><div class="an-cell-main">${v.main}</div>${v.sub ? `<div class="an-cell-sub">${v.sub}</div>` : ''}</td>`;
+  }).join('');
+  const tFirst = anMetricValues(firstActive.summary?.[st], mt).raw;
+  const tLast  = anMetricValues(lastActive.summary?.[st], mt).raw;
+  const tDiff  = activeMonths.length >= 2 ? (tLast - tFirst) : tLast;
+  const tPct   = (activeMonths.length >= 2 && tFirst > 0) ? (tDiff / tFirst * 100) : null;
+  const tClr   = Math.abs(tDiff) < 1e-6 ? '#64748B' : (tDiff > 0 ? '#15803D' : '#DC2626');
+  const tText  = mt === 'paket' ? `${tDiff>=0?'▲':'▼'} ${fmt(Math.abs(tDiff))}` : `${tDiff>=0?'▲':'▼'} ${IDR(Math.abs(tDiff))}`;
+
+  wrap.innerHTML = `<table class="an-matrix">
+    <thead><tr><th>${dimTitle}</th>${thMonths}<th class="an-th-delta">${deltaTitle}</th></tr></thead>
+    <tbody>
+      ${bodyRows}
+      <tr class="an-total-row">
+        <td>TOTAL (${stLbl})</td>
+        ${totCells}
+        <td class="an-num an-delta">
+          <div class="an-cell-main" style="color:${tClr}">${tText}</div>
+          ${tPct !== null ? `<div class="an-cell-sub" style="color:${tPct>=0?'#15803D':'#DC2626'}">${tPct>=0?'+':''}${tPct.toFixed(1)}%</div>` : ''}
+        </td>
+      </tr>
+    </tbody>
+  </table>`;
+
+  if (narasiEl) narasiEl.innerHTML = buildDimNarrative(dimKey, dimTitle, data, st);
+}
+
+function buildDimNarrative(dimKey, dimTitle, data, st) {
+  const months = data.months || [];
+  const activeMonths = months.filter(m => (m.summary?.[st]?.jumlah || 0) > 0);
+  if (!activeMonths.length) return '';
+
+  const firstM = activeMonths[0];
+  const lastM  = activeMonths[activeMonths.length - 1];
+  const keys   = data.dimensions?.[dimKey] || [];
+  const lastMap = lastM[dimKey]?.[st] || {};
+  const firstMap = firstM[dimKey]?.[st] || {};
+
+  const totLastKontrak = Number(lastM.summary?.[st]?.total_kontrak_semua ?? lastM.summary?.[st]?.total_kontrak ?? 0);
+  const totLastPaket   = Number(lastM.summary?.[st]?.jumlah || 0);
+
+  const rankedKontrak = keys
+    .map(k => ({ k, val: Number(lastMap[k]?.total_kontrak_semua ?? lastMap[k]?.total_kontrak ?? 0), pkt: Number(lastMap[k]?.jumlah || 0) }))
+    .filter(x => x.pkt > 0)
+    .sort((a,b) => b.val - a.val);
+
+  const rankedPaket = [...rankedKontrak].sort((a,b) => b.pkt - a.pkt);
+
+  const rankedEfi = keys
+    .map(k => ({
+      k,
+      efi: Number(lastMap[k]?.efisiensi || 0),
+      pct: Number(lastMap[k]?.persen_efisiensi || 0),
+      ada: !!lastMap[k]?.ada_data_efisiensi,
+      pkt: Number(lastMap[k]?.jumlah || 0),
+      bm:  Number(lastMap[k]?.jumlah_belum_match || 0),
+    }))
+    .filter(x => x.ada)
+    .sort((a,b) => b.efi - a.efi);
+
+  const rankedGrow = keys.map(k => {
+    const v1 = Number(firstMap[k]?.total_kontrak_semua ?? firstMap[k]?.total_kontrak ?? 0);
+    const v2 = Number(lastMap[k]?.total_kontrak_semua ?? lastMap[k]?.total_kontrak ?? 0);
+    return { k, v1, v2, delta: v2 - v1, pktDelta: Number(lastMap[k]?.jumlah||0) - Number(firstMap[k]?.jumlah||0) };
+  }).sort((a,b) => b.delta - a.delta);
+
+  const bullets = [];
+  if (rankedKontrak.length) {
+    const top1 = rankedKontrak[0];
+    const share1 = totLastKontrak > 0 ? (top1.val / totLastKontrak * 100) : 0;
+    const top2 = rankedKontrak[1];
+    const share2 = (top2 && totLastKontrak > 0) ? (top2.val / totLastKontrak * 100) : 0;
+    let line = `<b>Dominasi Nilai &amp; Volume (${periodeLabel(lastM.periode)}):</b> Kategori <b>${top1.k}</b> mendominasi nilai kontrak sebesar <b>${IDR(top1.val)}</b> (<b>${share1.toFixed(1)}%</b> dari total ${IDR(totLastKontrak)} pada ${fmt(top1.pkt)} paket)`;
+    if (top2) line += `, diikuti <b>${top2.k}</b> sebesar <b>${IDR(top2.val)}</b> (${share2.toFixed(1)}%)`;
+    line += '.';
+    if (rankedPaket.length && rankedPaket[0].k !== top1.k) {
+      const tp = rankedPaket[0];
+      const pShare = totLastPaket > 0 ? (tp.pkt / totLastPaket * 100) : 0;
+      line += ` Dari sisi jumlah transaksi, volume terbanyak berada pada <b>${tp.k}</b> sebanyak <b>${fmt(tp.pkt)} paket</b> (${pShare.toFixed(1)}%).`;
+    }
+    bullets.push(line);
+  }
+
+  if (rankedEfi.length) {
+    const e1 = rankedEfi[0];
+    const pctSorted = [...rankedEfi].sort((a,b) => b.pct - a.pct);
+    const ePctTop = pctSorted[0];
+    let eLine = `<b>Efisiensi Tertinggi:</b> Penyumbang efisiensi nominal terbesar adalah <b>${e1.k}</b> sebesar <b>${IDRf(e1.efi)}</b> (<b>${e1.pct.toFixed(2)}%</b>)`;
+    if (ePctTop && ePctTop.k !== e1.k && ePctTop.pct > 0) {
+      eLine += `, sedangkan persentase efisiensi tertinggi dicapai <b>${ePctTop.k}</b> sebesar <b>${ePctTop.pct.toFixed(2)}%</b> (${IDRf(ePctTop.efi)})`;
+    }
+    eLine += '.';
+    const noEfi = keys.filter(k => (lastMap[k]?.jumlah || 0) > 0 && !lastMap[k]?.ada_data_efisiensi);
+    if (noEfi.length) {
+      eLine += ` Kategori <b>${noEfi.join(', ')}</b> belum menampilkan angka efisiensi (dikecualikan atau pagu RUP-nya belum ter-match).`;
+    }
+    bullets.push(eLine);
+  } else {
+    bullets.push(`<b>Efisiensi:</b> Pada tampilan status ini belum terdapat kategori dengan data efisiensi yang dihitung.`);
+  }
+
+  if (activeMonths.length >= 2 && rankedGrow.length && rankedGrow[0].delta > 0) {
+    const g1 = rankedGrow[0];
+    const pctG = g1.v1 > 0 ? ` (+${((g1.delta / g1.v1) * 100).toFixed(1)}%)` : '';
+    bullets.push(`<b>Pertumbuhan Bulanan (${periodeShort(firstM.periode)} → ${periodeShort(lastM.periode)}):</b> Kenaikan nilai realisasi terbesar terjadi pada <b>${g1.k}</b> sebesar <b>+${IDR(g1.delta)}</b>${pctG} dengan tambahan <b>${fmt(g1.pktDelta)} paket</b>.`);
+  }
+
+  const stLbl = st === 'selesai' ? 'Khusus Paket Selesai' : (st === 'berjalan' ? 'Sedang Berjalan' : 'Semua Realisasi');
+  return `<div class="an-narrative-box">
+    <div class="an-narrative-title">
+      <span>📝 Narasi Tabel ${dimTitle}</span>
+      <span class="an-narrative-scope">Basis: ${stLbl} · ${data.tahun}</span>
+    </div>
+    <ul class="an-narrative-list">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>
+  </div>`;
+}
+
+function renderAnalisisMonthlyCharts(data) {
+  const months = data.months || [];
+  const labels = months.map(m => periodeShort(m.periode));
+
+  // 1) Tren Pagu vs Kontrak per Bulan (dalam Tahun terpilih)
+  if (S.efiCharts.tren) S.efiCharts.tren.destroy();
+  const ctx1 = document.getElementById('c-tren');
+  if (ctx1) {
+    S.efiCharts.tren = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Pagu RUP (Terealisasi & Match)', data: months.map(m => m.summary?.all?.total_pagu || 0), borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.08)', tension: .35, fill: true, borderWidth: 2, pointRadius: 4 },
+          { label: 'Total Nilai Kontrak', data: months.map(m => m.summary?.all?.total_kontrak_semua || 0), borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,.06)', tension: .35, fill: true, borderWidth: 2, pointRadius: 4 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 10 } } },
+        scales: { y: { ticks: { callback: v => IDR(v), font: { size: 10 } }, grid: { color: '#F1F5F9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
+  }
+
+  // 2) Tren Efisiensi Selesai (Rp) per Bulan
+  if (S.efiCharts.trenEfi) S.efiCharts.trenEfi.destroy();
+  const ctxEfi = document.getElementById('c-tren-efi');
+  if (ctxEfi) {
+    S.efiCharts.trenEfi = new Chart(ctxEfi, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Efisiensi Selesai (Rp)', data: months.map(m => m.summary?.selesai?.efisiensi || 0), backgroundColor: 'rgba(109,40,217,.75)', borderRadius: 6 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 10 } },
+          tooltip: {
+            callbacks: {
+              afterLabel: ctx => {
+                const m = months[ctx.dataIndex];
+                const pct = m?.summary?.selesai?.persen_efisiensi ?? 0;
+                const jml = m?.summary?.selesai?.jumlah_ikut_efi ?? 0;
+                return `${pct.toFixed(2)}% efisiensi · ${fmt(jml)} paket selesai`;
+              }
+            }
+          }
+        },
+        scales: { y: { ticks: { callback: v => IDR(v), font: { size: 10 } }, grid: { color: '#F1F5F9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+      }
+    });
+  }
+
+  renderAnalisisMonthlyDimChart();
+}
+
+function renderAnalisisMonthlyDimChart() {
+  const data = AN_YEAR.data;
+  const ctx = document.getElementById('c-tren-dim');
+  if (!data || !ctx) return;
+  const dim = document.getElementById('an-chart-dim')?.value || 'sumber_transaksi';
+  const st = AN_YEAR.statusTab;
+  const months = data.months || [];
+  const labels = months.map(m => periodeShort(m.periode));
+  const keys = (data.dimensions?.[dim] || []).slice(0, 6);
+  const PALETTE = ['#2563EB','#16A34A','#D97706','#7C3AED','#DC2626','#0891B2'];
+
+  if (S.efiCharts.trenDim) S.efiCharts.trenDim.destroy();
+  S.efiCharts.trenDim = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: keys.map((k, idx) => ({
+        label: k,
+        data: months.map(m => Number(m[dim]?.[st]?.[k]?.total_kontrak_semua ?? m[dim]?.[st]?.[k]?.total_kontrak ?? 0)),
+        borderColor: PALETTE[idx % PALETTE.length],
+        backgroundColor: 'transparent',
+        tension: .3,
+        borderWidth: 2,
+        pointRadius: 3,
+      })),
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 9 } } },
+      scales: { y: { ticks: { callback: v => IDR(v), font: { size: 10 } }, grid: { color: '#F1F5F9' } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+    }
+  });
+}
+
+function exportAnalisisTahunanCSV() {
+  const data = AN_YEAR.data;
+  if (!data || !data.months?.length) { Swal.fire('Info', 'Data bulanan belum tersedia.', 'info'); return; }
+  const st = AN_YEAR.statusTab;
+  const months = data.months;
+  const stLbl = st === 'selesai' ? 'Selesai' : (st === 'berjalan' ? 'Sedang Berjalan' : 'Semua Terealisasi');
+
+  const buildSection = (dimKey, dimTitle) => {
+    const keys = data.dimensions?.[dimKey] || [];
+    const headers = [dimTitle];
+    months.forEach(m => {
+      const p = periodeShort(m.periode);
+      headers.push(`${p} - Paket`, `${p} - Kontrak (Rp)`, `${p} - Pagu (Rp)`, `${p} - Efisiensi (Rp)`, `${p} - % Efi`);
+    });
+    const rows = keys.map(k => {
+      const r = [k];
+      months.forEach(m => {
+        const b = m[dimKey]?.[st]?.[k];
+        if (!b || !b.jumlah) r.push(0, 0, 0, 0, 0);
+        else r.push(b.jumlah, b.total_kontrak_semua ?? b.total_kontrak ?? 0, b.total_pagu || 0, b.ada_data_efisiensi ? b.efisiensi : '', b.ada_data_efisiensi ? b.persen_efisiensi : '');
+      });
+      return r;
+    });
+    const totRow = [`TOTAL (${stLbl})`];
+    months.forEach(m => {
+      const b = m.summary?.[st];
+      if (!b) totRow.push(0, 0, 0, 0, 0);
+      else totRow.push(b.jumlah, b.total_kontrak_semua ?? b.total_kontrak ?? 0, b.total_pagu || 0, b.efisiensi || 0, b.persen_efisiensi || 0);
+    });
+    rows.push(totRow);
+    return { title: `Rincian Per Bulan berdasarkan ${dimTitle} (Tahun ${data.tahun} · Status: ${stLbl})`, headers, rows };
+  };
+
+  exportRowsToCSVSections([
+    buildSection('sumber_transaksi', 'Sumber Transaksi'),
+    buildSection('metode', 'Metode Pengadaan'),
+    buildSection('jenis', 'Jenis Pengadaan'),
+  ], `Analisis_Tahunan_Per_Bulan_${data.tahun}_${st}.csv`);
 }
 
 // ============================================================
