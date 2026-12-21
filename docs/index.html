@@ -3964,12 +3964,14 @@ async function loadEfisiensi() {
       status_paket:     S.efiF.status    || undefined,
     };
 
-    // Panggil berurutan agar aman terhadap batas memori Edge Function
-    const efiRes    = await api({ action: 'listEfisiensi', ...commonFilter });
-    const chartsRes = await api({ action: 'dashboardAnalisisCharts', ...commonFilter });
+    // Panggil berurutan agar aman terhadap batas memori Edge Function;
+    // listEfisiensi sudah mengembalikan charts sekalian agar hemat 1x query tahunan.
+    const efiRes = await api({ action: 'listEfisiensi', ...commonFilter });
+    if (efiRes.status !== 'success') throw new Error(efiRes.message || 'Gagal memuat analisis efisiensi.');
+    const d      = efiRes.data || {};
+    const charts = d.charts || ((await api({ action: 'dashboardAnalisisCharts', ...commonFilter })).data || {});
     const tahunanRes = await api({ action: 'analisisTahunan', ...commonFilter });
 
-    const d    = efiRes.data || {};
     AN_YEAR.efiData = d;
     AN_YEAR.data    = tahunanRes.status === 'success' ? (tahunanRes.data || null) : null;
 
@@ -3977,7 +3979,6 @@ async function loadEfisiensi() {
            total_kontrak_filtered=0, total_paket_filtered=0, enums={},
            metode_excluded=[],
            total_pagu_selesai_efisiensi=0, total_kontrak_selesai_efisiensi=0} = d;
-    const charts = chartsRes.data || {};
 
     // KPI Global Tahunan — gunakan snapshot bulan TERAKHIR dari dashboard_aggregates
     // agar tidak terjumlah ganda lintas snapshot bulanan kumulatif.

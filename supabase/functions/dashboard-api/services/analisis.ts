@@ -89,6 +89,7 @@ export class AnalisisService {
       total_kontrak_selesai_efisiensi: selesaiEfi.reduce((s: number, r: any) => s + Number(r.nilai_kontrak), 0),
       metode_excluded: await this.excludedList(),
       enums: built.enums,
+      charts: this.computeCharts(rows),
     });
   }
 
@@ -154,21 +155,26 @@ export class AnalisisService {
     });
   }
 
-  async charts(p: Record<string, any>) {
-    const efiRows = this.filterRows((await this.efisiensi.build(p.periode ?? null, p.tahun ?? null)).rows, p, false);
+  private computeCharts(efiRows: any[]) {
     const selesai = efiRows.filter((r: any) => r.status_realisasi === "Selesai");
 
     // Top OPD efisiensi
     const efi: Record<string, any> = {};
-    for (const r of selesai.filter((r: any) => !r.excluded_dari_efisiensi)) {
+    for (const r of selesai) {
+      if (r.excluded_dari_efisiensi) continue;
       const k = r.kode_satker || r.nama_satker;
       efi[k] ??= { kode_satker: r.kode_satker, nama_satker: r.nama_satker, total_pagu: 0, total_kontrak: 0 };
-      efi[k].total_pagu += Number(r.pagu); efi[k].total_kontrak += Number(r.nilai_kontrak);
+      efi[k].total_pagu += Number(r.pagu);
+      efi[k].total_kontrak += Number(r.nilai_kontrak);
     }
-    const topEfi = Object.values(efi).map(r => ({ ...r, efisiensi: r.total_pagu - r.total_kontrak, persen_efisiensi: r.total_pagu > 0 ? Math.round((r.total_pagu - r.total_kontrak) / r.total_pagu * 10000) / 100 : 0 }));
+    const topEfi = Object.values(efi).map(r => ({
+      ...r,
+      efisiensi: r.total_pagu - r.total_kontrak,
+      persen_efisiensi: r.total_pagu > 0 ? Math.round((r.total_pagu - r.total_kontrak) / r.total_pagu * 10000) / 100 : 0,
+    }));
     topEfi.sort((a, b) => b.efisiensi - a.efisiensi);
 
-    // Top OPD paket
+    // Top OPD paket (Selesai)
     const cnt: Record<string, any> = {};
     for (const r of selesai) {
       const k = r.kode_satker || r.nama_satker;
@@ -177,22 +183,27 @@ export class AnalisisService {
     }
     const topPaket = Object.values(cnt).sort((a, b) => b.jumlah - a.jumlah);
 
-    // Top penyedia
-    const sand = this.filterRows((await this.sandingan.buildRows(p.periode ?? null, p.tahun ?? null)).rows, p, false);
+    // Top penyedia (dari efiRows langsung, tanpa membangun ulang sandingan 6 bulan)
     const pen: Record<string, any> = {};
-    for (const r of sand) {
+    for (const r of efiRows) {
       const k = String(r.nama_penyedia ?? "").trim();
-      if (!r.ada_realisasi || k === "") continue;
+      if (k === "") continue;
       pen[k] ??= { nama_penyedia: k, jumlah: 0, total_kontrak: 0 };
-      pen[k].jumlah++; pen[k].total_kontrak += Number(r.nilai_kontrak);
+      pen[k].jumlah++;
+      pen[k].total_kontrak += Number(r.nilai_kontrak ?? 0);
     }
     const topPen = Object.values(pen).sort((a, b) => b.jumlah - a.jumlah);
 
-    return Api.ok({
+    return {
       top_opd_efisiensi: topEfi.slice(0, 10),
       top_opd_paket: topPaket.slice(0, 10),
       top_penyedia_paket: topPen.slice(0, 10),
-    });
+    };
+  }
+
+  async charts(p: Record<string, any>) {
+    const efiRows = this.filterRows((await this.efisiensi.build(p.periode ?? null, p.tahun ?? null)).rows, p, false);
+    return Api.ok(this.computeCharts(efiRows));
   }
 
   async analisisDetail(p: Record<string, any>) {
@@ -209,8 +220,8 @@ export class AnalisisService {
         this.inSatker(r, satkers) && r.status_realisasi === "Selesai");
     } else if (tipe === "penyedia_paket") {
       const nama = String(p.nama_penyedia ?? "").trim();
-      rows = (await this.sandingan.buildRows(periode, tahun)).rows.filter((r: any) =>
-        r.ada_realisasi && String(r.nama_penyedia ?? "").trim() === nama);
+      rows = (await this.efisiensi.build(periode, tahun)).rows.filter((r: any) =>
+        String(r.nama_penyedia ?? "").trim() === nama);
     } else if (tipe === "dim_unmatched") {
       const fieldMap: Record<string, string> = { satker: "kode_satker", transaksi: "sumber_transaksi", metode: "metode_pengadaan", jenis: "jenis_pengadaan" };
       const field = fieldMap[p.dim ?? ""];
