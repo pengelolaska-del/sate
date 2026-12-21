@@ -16,7 +16,7 @@ export class AnalisisService {
   async listEfisiensi(p: Record<string, any>) {
     const periode = p.periode ?? null;
     const tahun = p.tahun ?? null;
-    const built = await this.efisiensi.build(periode, tahun);
+    const built = await this.efisiensi.build(periode, tahun, { lite: true });
     const all = built.rows;
     const rows = this.filterRows(all, p, true);
 
@@ -202,7 +202,7 @@ export class AnalisisService {
   }
 
   async charts(p: Record<string, any>) {
-    const efiRows = this.filterRows((await this.efisiensi.build(p.periode ?? null, p.tahun ?? null)).rows, p, false);
+    const efiRows = this.filterRows((await this.efisiensi.build(p.periode ?? null, p.tahun ?? null, { lite: true, skipEnums: true })).rows, p, false);
     return Api.ok(this.computeCharts(efiRows));
   }
 
@@ -276,13 +276,24 @@ export class AnalisisService {
   }
 
   async analisisTahunan(p: Record<string, any>) {
+    const reqPeriode = String(p.periode ?? "").trim() || null;
     let tahun = String(p.tahun ?? "").trim();
     if (!tahun) {
-      const avail = await this.periodes.availablePeriodes();
-      tahun = avail.length > 0 ? avail[0].split("-")[0] : String(new Date().getFullYear());
+      if (reqPeriode) tahun = reqPeriode.split("-")[0];
+      else {
+        const avail = await this.periodes.availablePeriodes();
+        tahun = avail.length > 0 ? avail[0].split("-")[0] : String(new Date().getFullYear());
+      }
     }
-    const periodes = await this.efisiensi.resolvePeriodes(null, tahun);
+    const periodes = reqPeriode ? [reqPeriode] : await this.efisiensi.resolvePeriodes(null, tahun);
     const excludeSet = new Set(await this.excludedList());
+
+    // Cek bulan mana saja yang sudah memiliki hasil matching agar bulan kosong (mis. hanya RUP) langsung dilewati
+    const matchCountRows = periodes.length > 0
+      ? await this.sql`SELECT periode, count(*)::int AS n FROM matching_results WHERE periode = ANY(${periodes}) GROUP BY periode`
+      : [];
+    const matchCountMap: Record<string, number> = {};
+    for (const r of matchCountRows) matchCountMap[String(r.periode)] = Number(r.n ?? 0);
 
     const months: any[] = [];
     const dimKeys: Record<string, Set<string>> = {
@@ -292,8 +303,9 @@ export class AnalisisService {
     };
 
     for (const pr of periodes) {
-      const built = await this.efisiensi.build(pr, null);
-      const filtered = this.filterRows(built.rows, p, true);
+      const hasMatching = (matchCountMap[pr] ?? 0) > 0;
+      const built = hasMatching ? await this.efisiensi.build(pr, null, { lite: true, skipEnums: true }) : { rows: [] };
+      const filtered = hasMatching ? this.filterRows(built.rows, p, true) : [];
 
       const dims: Record<string, Record<string, Record<string, any>>> = {
         sumber_transaksi: { all: {}, selesai: {}, berjalan: {} },

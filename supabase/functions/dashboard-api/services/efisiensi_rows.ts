@@ -23,19 +23,24 @@ export class EfisiensiRowsService {
             AND COALESCE(TRIM(kode_paket), '') <> ''
           ORDER BY periode, id`
       : await this.sql`
-          SELECT periode, kode_paket, nama_paket, nama_satker, kode_satker, nilai_kontrak, sumber_transaksi, status_paket_asli
+          SELECT DISTINCT ON (TRIM(kode_paket))
+            periode, TRIM(kode_paket) AS kode_paket, status_paket_asli
           FROM realisasi_records
           WHERE periode LIKE ${th + '-%'}
             AND status_paket = 'Selesai'
             AND COALESCE(TRIM(kode_paket), '') <> ''
-          ORDER BY periode, id`;
+          ORDER BY TRIM(kode_paket), periode, id`;
     const map: Record<string, any> = {};
     for (const r of rows) {
-      map[String(r.kode_paket).trim()] = {
-        periode: r.periode, nama_paket: r.nama_paket ?? "", nama_satker: r.nama_satker ?? "",
-        kode_satker: r.kode_satker, nilai_kontrak: Number(r.nilai_kontrak),
-        sumber_transaksi: r.sumber_transaksi ?? "", status_asli: r.status_paket_asli ?? "",
-      };
+      map[String(r.kode_paket).trim()] = periode
+        ? {
+            periode: r.periode, nama_paket: r.nama_paket ?? "", nama_satker: r.nama_satker ?? "",
+            kode_satker: r.kode_satker, nilai_kontrak: Number(r.nilai_kontrak),
+            sumber_transaksi: r.sumber_transaksi ?? "", status_asli: r.status_paket_asli ?? "",
+          }
+        : {
+            periode: r.periode, status_asli: r.status_paket_asli ?? "",
+          };
     }
     return map;
   }
@@ -53,7 +58,9 @@ export class EfisiensiRowsService {
     return list;
   }
 
-  async build(periode?: string | null, tahun?: string | null): Promise<{ rows: any[]; enums: any }> {
+  async build(periode?: string | null, tahun?: string | null, opts: { lite?: boolean; skipEnums?: boolean } = {}): Promise<{ rows: any[]; enums: any }> {
+    const lite = !!opts.lite;
+    const skipEnums = !!opts.skipEnums;
     const periodes = await this.resolvePeriodes(periode, tahun);
     const excludeRows = await this.sql`SELECT metode FROM efisiensi_exclude_metode`;
     const excludeSet = new Set(excludeRows.map((r: any) => r.metode));
@@ -67,6 +74,7 @@ export class EfisiensiRowsService {
       return (st !== "Selesai" && st !== "Dibatalkan" && prev[kp]) ? "Selesai" : st;
     };
     const flagDipertahankan = (kp: string, real: any): any => {
+      if (lite) return null;
       const st = this.normalizeStatus(real.status_paket ?? "");
       if (!prev[kp] || st === "Selesai" || st === "Dibatalkan") return null;
       return { dari_periode: prev[kp].periode, status_sekarang: (real.status_paket_asli ?? "") || (real.status_paket ?? "") };
@@ -82,29 +90,70 @@ export class EfisiensiRowsService {
 
     // Saat mode 1 tahun penuh (!periode), iterasi dari bulan terbaru agar snapshot kontrak & status terbaru yang dipakai
     const iterPeriodes = periode ? periodes : [...periodes].reverse();
+    let seenArr: string[] = [];
     for (const pr of iterPeriodes) {
-      const matching = await this.sql`SELECT id, kode_rup, kode_paket, kode_satker, nama_satker,
-        nama_paket_rup, nama_paket_realisasi, pagu_rup, nilai_kontrak, status_matching
-        FROM matching_results WHERE periode = ${pr} ORDER BY id`;
+      const matching = lite
+        ? (seenArr.length === 0
+            ? await this.sql`SELECT kode_rup, kode_paket, kode_satker, nama_satker,
+                pagu_rup, nilai_kontrak, status_matching
+                FROM matching_results WHERE periode = ${pr} ORDER BY id`
+            : await this.sql`SELECT kode_rup, kode_paket, kode_satker, nama_satker,
+                pagu_rup, nilai_kontrak, status_matching
+                FROM matching_results
+                WHERE periode = ${pr}
+                  AND COALESCE(TRIM(kode_paket), '') <> ''
+                  AND status_matching IN ('MATCHED', 'UNMATCHED')
+                  AND NOT (TRIM(kode_paket) = ANY(${seenArr}))
+                ORDER BY id`)
+        : (seenArr.length === 0
+            ? await this.sql`SELECT id, kode_rup, kode_paket, kode_satker, nama_satker,
+                nama_paket_rup, nama_paket_realisasi, pagu_rup, nilai_kontrak, status_matching
+                FROM matching_results WHERE periode = ${pr} ORDER BY id`
+            : await this.sql`SELECT id, kode_rup, kode_paket, kode_satker, nama_satker,
+                nama_paket_rup, nama_paket_realisasi, pagu_rup, nilai_kontrak, status_matching
+                FROM matching_results
+                WHERE periode = ${pr}
+                  AND COALESCE(TRIM(kode_paket), '') <> ''
+                  AND status_matching IN ('MATCHED', 'UNMATCHED')
+                  AND NOT (TRIM(kode_paket) = ANY(${seenArr}))
+                ORDER BY id`);
       if (matching.length === 0) continue;
 
-      const realRows = await this.sql`SELECT id, kode_paket, kode_satker, nama_satker, nama_paket,
-        nama_penyedia, metode_pengadaan, jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli, nilai_kontrak
-        FROM realisasi_records WHERE periode = ${pr} ORDER BY id`;
+      const realRows = lite
+        ? (seenArr.length === 0
+            ? await this.sql`SELECT kode_paket, nama_penyedia, metode_pengadaan,
+                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
+            : await this.sql`SELECT kode_paket, nama_penyedia, metode_pengadaan,
+                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                FROM realisasi_records
+                WHERE periode = ${pr}
+                  AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
+                ORDER BY id`)
+        : (seenArr.length === 0
+            ? await this.sql`SELECT kode_paket, nama_paket, nama_penyedia, metode_pengadaan,
+                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
+            : await this.sql`SELECT kode_paket, nama_paket, nama_penyedia, metode_pengadaan,
+                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                FROM realisasi_records
+                WHERE periode = ${pr}
+                  AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
+                ORDER BY id`);
       const realMap: Record<string, any> = {};
-      for (const o of realRows) {
-        const r = { ...o };
+      for (const r of realRows) {
         if (r.kode_paket) realMap[String(r.kode_paket).trim()] = r;
-        if (r.sumber_transaksi) enumSumberTr[r.sumber_transaksi] = true;
-        if (r.metode_pengadaan) enumMetode[r.metode_pengadaan] = true;
-        if (r.status_paket) enumStatus[r.status_paket] = true;
+        if (!skipEnums) {
+          if (r.sumber_transaksi) enumSumberTr[r.sumber_transaksi] = true;
+          if (r.metode_pengadaan) enumMetode[r.metode_pengadaan] = true;
+          if (r.status_paket) enumStatus[r.status_paket] = true;
+        }
       }
 
-      for (const o of matching) {
-        const r = { ...o };
+      for (const r of matching) {
         if (!r.kode_paket || !["MATCHED", "UNMATCHED"].includes(r.status_matching)) continue;
         const kp = String(r.kode_paket).trim();
-        enumSatker[r.kode_satker] ??= { k: r.kode_satker, n: r.nama_satker };
+        if (!skipEnums) enumSatker[r.kode_satker] ??= { k: r.kode_satker, n: r.nama_satker };
 
         if (seenGlobal[kp]) continue;
         seenGlobal[kp] = true;
@@ -118,7 +167,8 @@ export class EfisiensiRowsService {
           matchedRaw.push({
             periode: pr, kode_rup: r.kode_rup, kode_paket: kp,
             kode_satker: r.kode_satker, nama_satker: r.nama_satker,
-            nama_paket_rup: r.nama_paket_rup, nama_paket_realisasi: r.nama_paket_realisasi,
+            nama_paket_rup: lite ? null : r.nama_paket_rup,
+            nama_paket_realisasi: lite ? null : r.nama_paket_realisasi,
             nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
             jenis_pengadaan: (real.jenis_pengadaan ?? "") || "",
             sumber_transaksi: real.sumber_transaksi ?? "",
@@ -140,7 +190,7 @@ export class EfisiensiRowsService {
           kode_rup: r.kode_rup || null, kode_paket: kp, periode: pr,
           kode_satker: r.kode_satker, nama_satker: r.nama_satker,
           nama_paket_rup: null,
-          nama_paket_realisasi: (r.nama_paket_realisasi || (real.nama_paket ?? "")) || "",
+          nama_paket_realisasi: lite ? "" : ((r.nama_paket_realisasi || (real.nama_paket ?? "")) || ""),
           nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
           jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_transaksi: real.sumber_transaksi ?? "",
           pagu: hasManual ? manualPagu[kp] : 0,
@@ -152,6 +202,7 @@ export class EfisiensiRowsService {
           realisasi_list: null,
         });
       }
+      if (!periode && iterPeriodes.length > 1) seenArr = Object.keys(seenGlobal);
     }
 
     // Group MATCHED by kode_rup
@@ -188,7 +239,7 @@ export class EfisiensiRowsService {
         kode_paket: group.map(g => g.kode_paket).join(";"),
         kode_satker: g0.kode_satker, nama_satker: g0.nama_satker,
         nama_paket_rup: g0.nama_paket_rup,
-        nama_paket_realisasi: [...new Set(group.map(g => g.nama_paket_realisasi).filter(Boolean))].join(" | "),
+        nama_paket_realisasi: lite ? null : [...new Set(group.map(g => g.nama_paket_realisasi).filter(Boolean))].join(" | "),
         nama_penyedia: [...new Set(group.map(g => g.nama_penyedia).filter(Boolean))].join(", "),
         metode_pengadaan: g0.metode_pengadaan, jenis_pengadaan: g0.jenis_pengadaan,
         sumber_transaksi: g0.sumber_transaksi,
@@ -199,8 +250,8 @@ export class EfisiensiRowsService {
         is_unmatched: false,
         is_manual_pagu: allUseManual,
         periode: g0.periode,
-        status_dipertahankan: group.map(g => g.status_dipertahankan).filter(Boolean)[0] ?? null,
-        realisasi_list: group.map(r => ({
+        status_dipertahankan: lite ? null : (group.map(g => g.status_dipertahankan).filter(Boolean)[0] ?? null),
+        realisasi_list: lite ? null : group.map(r => ({
           kode_paket: r.kode_paket, nama_penyedia: r.nama_penyedia,
           nilai_kontrak: r.nilai_kontrak, status_realisasi: r.status_realisasi,
           nama_paket_realisasi: r.nama_paket_realisasi, periode: r.periode,
