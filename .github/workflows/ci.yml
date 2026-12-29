@@ -1,0 +1,23 @@
+name: CI — Validasi SATE Frontend & Config
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    name: Cek Sintaks & Struktur Cloudflare Pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validasi HTML, JS, dan Config Cloudflare Pages
+        run: node .github/scripts/validate-frontend.mjs
