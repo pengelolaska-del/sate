@@ -2,7 +2,7 @@
 import { Api, ApiException } from "../lib/api.ts";
 import * as N from "../lib/normalizer.ts";
 import { castAll } from "../lib/rows.ts";
-import { sumberTransaksiMatch } from "../lib/sumber_transaksi.ts";
+import { sumberTransaksiMatch, normalizeSumberTransaksiAnalisis } from "../lib/sumber_transaksi.ts";
 import { PeriodeService } from "./periode.ts";
 import { EfisiensiRowsService } from "./efisiensi_rows.ts";
 import { SandinganService } from "./sandingan.ts";
@@ -37,7 +37,7 @@ export class AnalisisService {
       const ikut = !r.excluded_dari_efisiensi;
       const belum = !!r.is_unmatched && !r.is_manual_pagu;
       const keys: Record<string, string> = {
-        transaksi: (r.sumber_transaksi ?? "") || "(Tidak Diketahui)",
+        transaksi: normalizeSumberTransaksiAnalisis(r.sumber_transaksi),
         metode: (r.metode_pengadaan ?? "") || "(Tidak Diketahui)",
         jenis: (r.jenis_pengadaan ?? "") || "(Tidak Diketahui)",
       };
@@ -82,13 +82,17 @@ export class AnalisisService {
       data[`by_${name}_berjalan`] = toArr(buckets[d]?.berjalan);
     }
 
+    const enumTransaksiNormalized = [...new Set(
+      (built.enums?.sumber_transaksi ?? []).map((s: string) => normalizeSumberTransaksiAnalisis(s))
+    )].filter((s: string) => s !== "(Tidak Diketahui)").sort();
+
     return Api.ok({
       ...data,
       total_pagu_filtered: paguF, total_kontrak_filtered: kontrakF, total_paket_filtered: rows.length,
       total_pagu_selesai_efisiensi: selesaiEfi.reduce((s: number, r: any) => s + Number(r.pagu), 0),
       total_kontrak_selesai_efisiensi: selesaiEfi.reduce((s: number, r: any) => s + Number(r.nilai_kontrak), 0),
       metode_excluded: await this.excludedList(),
-      enums: built.enums,
+      enums: { ...built.enums, sumber_transaksi: enumTransaksiNormalized },
       charts: this.computeCharts(rows),
     });
   }
@@ -227,9 +231,13 @@ export class AnalisisService {
       const field = fieldMap[p.dim ?? ""];
       if (!field) throw new ApiException("Parameter dim tidak dikenali.");
       const statusFilter = (p.status ?? "") === "berjalan" ? "Sedang Berjalan" : "Selesai";
-      rows = (await this.efisiensi.build(periode, tahun)).rows.filter((r: any) =>
-        r.status_realisasi === statusFilter && r.is_unmatched && !r.is_manual_pagu
-        && (String(r[field] ?? "") || "(Tidak Diketahui)") === (p.value ?? null));
+      rows = (await this.efisiensi.build(periode, tahun)).rows.filter((r: any) => {
+        if (r.status_realisasi !== statusFilter || !r.is_unmatched || r.is_manual_pagu) return false;
+        if (p.dim === "transaksi") {
+          return normalizeSumberTransaksiAnalisis(r.sumber_transaksi) === normalizeSumberTransaksiAnalisis(p.value);
+        }
+        return (String(r[field] ?? "") || "(Tidak Diketahui)") === (p.value ?? null);
+      });
     } else {
       throw new ApiException("Parameter tipe tidak dikenali.");
     }
@@ -343,7 +351,7 @@ export class AnalisisService {
         else if (st === "Sedang Berjalan") { statuses.push("berjalan"); tot.all.jumlah_berjalan++; }
 
         const labels: Record<string, string> = {
-          sumber_transaksi: (r.sumber_transaksi ?? "") || "(Tidak Diketahui)",
+          sumber_transaksi: normalizeSumberTransaksiAnalisis(r.sumber_transaksi),
           metode: (r.metode_pengadaan ?? "") || "(Tidak Diketahui)",
           jenis: (r.jenis_pengadaan ?? "") || "(Tidak Diketahui)",
         };
