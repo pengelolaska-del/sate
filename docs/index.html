@@ -3158,6 +3158,13 @@ const S = {
   efiCharts: {},
   efiF: {},
   cmpCharts: {},
+  dataVersion: (() => {
+    try {
+      const v = sessionStorage.getItem('sate_data_version');
+      return v ? Number(v) : null;
+    } catch (_) { return null; }
+  })(),
+  apiCache: new Map(),
 };
 
 // ============================================================
@@ -3204,9 +3211,111 @@ const hpsPaguMark = () =>
     border-radius:4px;font-size:9px;font-weight:700;background:#FEF3C7;color:#B45309;vertical-align:middle;white-space:nowrap">⏳ HPS OPD</span>`;
 
 // ============================================================
-// API
+// API + VERSIONED CLIENT CACHE
 // ============================================================
-async function api(payload) {
+const CLIENT_CACHEABLE_ACTIONS = new Set([
+  'listPeriode', 'getUploadLog', 'listMenuNotice', 'listEfisiensiExcludeMetode',
+  'getGabunganConfig', 'listEfisiensi', 'listEfisiensiDetail',
+  'dashboardAnalisisCharts', 'dashboardAnalisisDetail', 'analisisTahunan',
+  'laporanRekap', 'recapJenisPengadaan', 'listSandingan', 'listRUP', 'listRealisasi',
+  'kpiDashboard', 'dashboardOPD', 'dashboardMetode', 'dashboardStatus',
+  'dashboardSumber', 'dashboardPenyedia', 'dashboardEfisiensi', 'dashboardTren',
+  'detailPaket', 'unmatchedData', 'listManualRUP', 'listManualPagu',
+]);
+
+const CLIENT_MUTATING_ACTIONS = new Set([
+  'deletePeriode', 'deleteByLog', 'uploadRUP', 'uploadRealisasi', 'importPaguLpse',
+  'runMatching', 'saveEfisiensiExcludeMetode', 'saveMenuNotice',
+  'saveManualPagu', 'deleteManualPagu', 'saveStatusOverride', 'deleteStatusOverride',
+  'manualMatchPaket', 'unmergeAliasPaket', 'splitKontrakGabungan', 'unsplitKontrakGabungan',
+  'updateSplitKontrakPagu', 'addManualRUP', 'deleteManualRUP', 'saveGabunganConfig',
+  'moveToGabungan', 'restoreFromGabungan', 'clearCache',
+]);
+
+const CLIENT_CACHE_PREFIX = 'sate_api_cache:';
+
+function canonicalClientVal(v) {
+  if (v === null || v === undefined) return undefined;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return t === '' ? undefined : t;
+  }
+  if (Array.isArray(v)) return v.map(canonicalClientVal).filter(x => x !== undefined);
+  if (typeof v === 'object') {
+    const out = {};
+    Object.keys(v).sort().forEach(k => {
+      if (k === 'token' || k === 'no_cache' || k === 'force_refresh' || k.startsWith('_')) return;
+      const cv = canonicalClientVal(v[k]);
+      if (cv !== undefined) out[k] = cv;
+    });
+    return out;
+  }
+  return v;
+}
+
+function makeClientCacheKey(payload) {
+  return JSON.stringify(canonicalClientVal(payload));
+}
+
+function clearClientCache() {
+  if (S.apiCache) S.apiCache.clear();
+  try {
+    const toRemove = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(CLIENT_CACHE_PREFIX)) toRemove.push(k);
+    }
+    toRemove.forEach(k => sessionStorage.removeItem(k));
+  } catch (_) {}
+  try {
+    if (typeof REKAP_SATKER_CACHE !== 'undefined' && REKAP_SATKER_CACHE) {
+      REKAP_SATKER_CACHE = { items: [], periode: '', tahun: '' };
+    }
+    if (typeof SO_REAL_CACHE !== 'undefined') {
+      SO_REAL_CACHE = null;
+      SO_REAL_PERIODE = null;
+    }
+  } catch (_) {}
+}
+
+function syncClientCacheVersion(ver) {
+  const n = Number(ver);
+  if (!Number.isFinite(n) || n <= 0) return;
+  if (S.dataVersion !== null && S.dataVersion !== n) {
+    clearClientCache();
+  }
+  S.dataVersion = n;
+  try { sessionStorage.setItem('sate_data_version', String(n)); } catch (_) {}
+}
+
+function canClientCache(payload, opts) {
+  if (opts && opts.fresh) return false;
+  if (!payload || !CLIENT_CACHEABLE_ACTIONS.has(payload.action)) return false;
+  if (payload.no_cache === true || payload.force_refresh === true) return false;
+  if (['listSandingan','listRUP','listRealisasi','listEfisiensiDetail','detailPaket'].includes(payload.action) && Number(payload.per_page || 50) > 200) {
+    return false;
+  }
+  return S.dataVersion !== null;
+}
+
+async function api(payload, opts = {}) {
+  const cacheable = canClientCache(payload, opts);
+  const cacheKey = cacheable ? makeClientCacheKey(payload) : '';
+
+  if (cacheable) {
+    const mem = S.apiCache.get(cacheKey);
+    if (mem && mem.ver === S.dataVersion) {
+      try { return JSON.parse(mem.raw); } catch (_) { S.apiCache.delete(cacheKey); }
+    }
+    try {
+      const sRaw = sessionStorage.getItem(`${CLIENT_CACHE_PREFIX}v${S.dataVersion}:${cacheKey}`);
+      if (sRaw) {
+        S.apiCache.set(cacheKey, { ver: S.dataVersion, raw: sRaw });
+        return JSON.parse(sRaw);
+      }
+    } catch (_) {}
+  }
+
   let res;
   try {
     res = await fetch(SCRIPT_URL, {
@@ -3223,8 +3332,40 @@ async function api(payload) {
     throw new Error('HTTP error: ' + res.status);
   }
   const text = await res.text();
-  try { return JSON.parse(text); }
+  let json;
+  try { json = JSON.parse(text); }
   catch(e) { throw new Error('Respons bukan JSON. Coba redeploy New Version.'); }
+
+  if (json && json.data_version !== undefined) {
+    syncClientCacheVersion(json.data_version);
+  }
+  if (CLIENT_MUTATING_ACTIONS.has(payload?.action)) {
+    clearClientCache();
+  } else if (json && json.status === 'success' && S.dataVersion !== null && CLIENT_CACHEABLE_ACTIONS.has(payload?.action) && Number(payload?.per_page || 50) <= 200) {
+    if (text.length <= 1_500_000) {
+      if (S.apiCache.size >= 40) {
+        const oldestKey = S.apiCache.keys().next().value;
+        if (oldestKey) S.apiCache.delete(oldestKey);
+      }
+      const keyForSave = cacheKey || makeClientCacheKey(payload);
+      S.apiCache.set(keyForSave, { ver: S.dataVersion, raw: text });
+      if (text.length <= 250_000) {
+        try {
+          sessionStorage.setItem(`${CLIENT_CACHE_PREFIX}v${S.dataVersion}:${keyForSave}`, text);
+        } catch (_) {
+          // Quota penuh: bersihkan cache session lama lalu lanjutkan tanpa gagal
+          try {
+            for (let i = sessionStorage.length - 1; i >= 0; i--) {
+              const sk = sessionStorage.key(i);
+              if (sk && sk.startsWith(CLIENT_CACHE_PREFIX)) sessionStorage.removeItem(sk);
+            }
+          } catch (_2) {}
+        }
+      }
+    }
+  }
+
+  return json;
 }
 
 // ============================================================
@@ -3244,7 +3385,7 @@ function getPeriode() {
 async function init() {
   setLoadingAll();
   try {
-    const res = await api({action:'listPeriode'});
+    const res = await api({action:'listPeriode'}, { fresh: true });
     if (res.status !== 'success') { showConnErr(res.message); return; }
     const { periodes, latest_periode, satker_list } = res.data;
     S.periodes = periodes;
@@ -6214,7 +6355,7 @@ async function loadLog() {
   const tbody=document.querySelector('#t-log');
   tbody.innerHTML=`<tr><td colspan="8"><div class="empty-state" style="padding:16px"><div class="spin"></div></div></td></tr>`;
   try {
-    const res=await api({action:'getUploadLog'});
+    const res=await api({action:'getUploadLog'}, { fresh: true });
     const all=res.data||[];
     const forP=all.filter(l=>String(l.periode)===String(periode));
     const hasRUP=forP.some(l=>l.jenis_data==='RUP'), hasReal=forP.some(l=>l.jenis_data==='REALISASI');

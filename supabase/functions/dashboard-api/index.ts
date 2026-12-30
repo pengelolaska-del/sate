@@ -7,6 +7,7 @@ import postgres from "https://deno.land/x/postgresjs@v3.4.5/mod.js";
 
 // ─── Import modules ───────────────────────────────────────────
 import { Api, ApiException } from "./lib/api.ts";
+import { ReportCache } from "./lib/cache.ts";
 import { DashboardAuth } from "./lib/auth.ts";
 import { PeriodeService } from "./services/periode.ts";
 import { UploadService } from "./services/upload.ts";
@@ -25,6 +26,7 @@ const DATABASE_URL = Deno.env.get("SUPABASE_DB_URL")
   ?? "";
 
 const sql = postgres(DATABASE_URL, { max: 5 });
+const reportCache = new ReportCache(sql);
 
 // ─── Action registry ──────────────────────────────────────────
 // [handlerFn, requiresAdmin]
@@ -45,6 +47,7 @@ function buildActions(sql: any): Record<string, ActionEntry> {
 
   return {
     verifyToken:        [p => auth.verify(p),                    false],
+    clearCache:         [async () => { const v = await reportCache.invalidate(); return Api.ok({ data_version: v }, "Cache berhasil dibersihkan."); }, true],
     listPeriode:        [p => periodes.listPeriode(p),           false],
     getUploadLog:       [p => periodes.getUploadLog(p),          false],
     deletePeriode:      [p => periodes.deletePeriode(p),         true],
@@ -112,6 +115,7 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, x-client-info, apikey",
+  "Access-Control-Expose-Headers": "X-SATE-Cache, X-SATE-Data-Version",
   "Content-Type": "application/json",
 };
 
@@ -152,10 +156,52 @@ serve(async (req: Request) => {
       );
     }
 
+    if (reportCache.isCacheable(action, payload)) {
+      const cached = await reportCache.get(action, payload);
+      if (cached.hit) {
+        return new Response(
+          JSON.stringify({ ...cached.value, data_version: cached.version, cache_status: "HIT" }),
+          {
+            status: 200,
+            headers: {
+              ...CORS_HEADERS,
+              "X-SATE-Cache": "HIT",
+              "X-SATE-Data-Version": String(cached.version),
+            },
+          },
+        );
+      }
+
+      const result = await handler(payload);
+      await reportCache.set(action, payload, cached.version, result);
+      return new Response(
+        JSON.stringify({ ...result, data_version: cached.version, cache_status: "MISS" }),
+        {
+          status: 200,
+          headers: {
+            ...CORS_HEADERS,
+            "X-SATE-Cache": "MISS",
+            "X-SATE-Data-Version": String(cached.version),
+          },
+        },
+      );
+    }
+
     const result = await handler(payload);
-    return new Response(JSON.stringify(result), {
-      status: 200, headers: CORS_HEADERS,
-    });
+    const dataVersion = reportCache.shouldInvalidate(action, payload, result)
+      ? await reportCache.invalidate()
+      : await reportCache.getVersion();
+    return new Response(
+      JSON.stringify({ ...result, data_version: dataVersion, cache_status: "BYPASS" }),
+      {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          "X-SATE-Cache": "BYPASS",
+          "X-SATE-Data-Version": String(dataVersion),
+        },
+      },
+    );
   } catch (e) {
     if (e instanceof ApiException) {
       return new Response(
