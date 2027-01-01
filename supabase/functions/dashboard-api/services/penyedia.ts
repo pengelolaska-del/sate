@@ -1,12 +1,51 @@
 // ─── PenyediaService (Admin: Daftar Penyedia dari Realisasi + Kategori Solo / Luar Solo) ───
 import { Api, ApiException } from "../lib/api.ts";
 import * as N from "../lib/normalizer.ts";
+import { PENYEDIA_SEED, PENYEDIA_SEED_KEY } from "../lib/penyedia_seed.ts";
 import { PeriodeService } from "./periode.ts";
 
 const VALID_KATEGORI = new Set(["Solo", "Luar Solo", "Belum Diklasifikasi"]);
 
+const PLACEHOLDER_ADDR = new Set([
+  "", "-", "solo", "sool", "a", "aa", "aaa", "aaaa", "aaaaa", "aaaaaa", "aaaaaaa",
+  "sss", "ss", "s", "x", "xx", "xxx", "tidak ditemukan", "tidak ada", "belum ada",
+  "luar solo", "luar daerah solo",
+]);
+
 export function normalizePenyediaKey(nama: string): string {
   return String(nama ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function loosePenyediaKey(nama: string): string {
+  return String(nama ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function cleanAlamatCsv(raw: string): string | null {
+  const s = String(raw ?? "").replace(/\s+/g, " ").trim();
+  const low = s.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  if (!s || PLACEHOLDER_ADDR.has(low) || s.length <= 2) return null;
+  return s;
+}
+
+function cleanPhoneCsv(raw: string): string | null {
+  let s = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!s || /^[-,.\s]+$/.test(s)) return null;
+  s = s.replace(/^[,\-\s]+|[,\-\s]+$/g, "").trim();
+  if (!s || s === "-" || s === "0") return null;
+  if (/^8\d{7,12}$/.test(s)) s = "0" + s;
+  return s;
+}
+
+function cleanNpwpCsv(raw: string): string | null {
+  const s = String(raw ?? "").trim();
+  if (!s || /^[-,.\s]+$/.test(s) || s === "0") return null;
+  return s;
+}
+
+function cleanEmailCsv(raw: string): string | null {
+  const s = String(raw ?? "").trim();
+  if (!s || !s.includes("@")) return null;
+  return s;
 }
 
 export function detectKategoriSoloFromLocation(kotaRaw: string, alamatRaw: string): "Solo" | "Luar Solo" | null {
@@ -42,16 +81,79 @@ export class PenyediaService {
         kategori TEXT NOT NULL DEFAULT 'Belum Diklasifikasi',
         kota_kabupaten TEXT,
         alamat TEXT,
+        no_telepon TEXT,
         npwp TEXT,
+        email TEXT,
         catatan TEXT,
         sumber_info TEXT NOT NULL DEFAULT 'manual',
         updated_by TEXT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE public.penyedia_profiles
+        ADD COLUMN IF NOT EXISTS no_telepon TEXT,
+        ADD COLUMN IF NOT EXISTS email TEXT;
       CREATE INDEX IF NOT EXISTS idx_penyedia_profiles_kategori ON penyedia_profiles (kategori);
       ALTER TABLE public.penyedia_profiles ENABLE ROW LEVEL SECURITY;
       REVOKE ALL ON TABLE public.penyedia_profiles FROM anon, authenticated;
+      CREATE TABLE IF NOT EXISTS cache_state (
+        state_key TEXT PRIMARY KEY,
+        data_version BIGINT NOT NULL DEFAULT 1,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
+
+    const seeded = await this.sql`
+      SELECT 1 FROM cache_state WHERE state_key = ${PENYEDIA_SEED_KEY} LIMIT 1`;
+    if (seeded.length === 0 && PENYEDIA_SEED.length > 0) {
+      const CHUNK = 450;
+      for (let i = 0; i < PENYEDIA_SEED.length; i += CHUNK) {
+        const sl = PENYEDIA_SEED.slice(i, i + CHUNK);
+        const keys = sl.map((r) => r.k);
+        const names = sl.map((r) => r.n);
+        const kats = sl.map((r) => r.g);
+        const kotas = sl.map((r) => r.c ?? null);
+        const alamats = sl.map((r) => r.a ?? null);
+        const telps = sl.map((r) => r.t ?? null);
+        const npwps = sl.map((r) => r.p ?? null);
+        const emails = sl.map((r) => r.e ?? null);
+        const notes = sl.map((r) => r.m ?? null);
+        await this.sql`
+          INSERT INTO penyedia_profiles
+            (penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, no_telepon, npwp, email, catatan, sumber_info, updated_by, updated_at)
+          SELECT
+            t.k, t.n, t.g, t.c, t.a, t.t, t.p, t.e, t.m, 'seed_csv', 'System Seed', NOW()
+          FROM UNNEST(
+            ${keys}::text[],
+            ${names}::text[],
+            ${kats}::text[],
+            ${kotas}::text[],
+            ${alamats}::text[],
+            ${telps}::text[],
+            ${npwps}::text[],
+            ${emails}::text[],
+            ${notes}::text[]
+          ) AS t(k, n, g, c, a, t, p, e, m)
+          ON CONFLICT (penyedia_key) DO UPDATE SET
+            kategori = CASE
+              WHEN penyedia_profiles.kategori = 'Belum Diklasifikasi' AND EXCLUDED.kategori <> 'Belum Diklasifikasi'
+              THEN EXCLUDED.kategori ELSE penyedia_profiles.kategori
+            END,
+            kota_kabupaten = COALESCE(penyedia_profiles.kota_kabupaten, EXCLUDED.kota_kabupaten),
+            alamat = COALESCE(penyedia_profiles.alamat, EXCLUDED.alamat),
+            no_telepon = COALESCE(penyedia_profiles.no_telepon, EXCLUDED.no_telepon),
+            npwp = COALESCE(penyedia_profiles.npwp, EXCLUDED.npwp),
+            email = COALESCE(penyedia_profiles.email, EXCLUDED.email),
+            catatan = COALESCE(penyedia_profiles.catatan, EXCLUDED.catatan),
+            updated_at = NOW()`;
+      }
+      await this.sql`
+        INSERT INTO cache_state (state_key, data_version, updated_at)
+        VALUES (${PENYEDIA_SEED_KEY}, 1, NOW())
+        ON CONFLICT (state_key) DO UPDATE SET
+          data_version = cache_state.data_version + 1,
+          updated_at = NOW()`;
+    }
+
     this.schemaReady = true;
   }
 
@@ -128,11 +230,17 @@ export class PenyediaService {
 
     // Load klasifikasi tersimpan
     const profileRows = await this.sql`
-      SELECT penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, npwp, catatan, sumber_info, updated_by, updated_at
+      SELECT penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, no_telepon, npwp, email, catatan, sumber_info, updated_by, updated_at
       FROM penyedia_profiles`;
     const profileByKey: Record<string, any> = {};
+    const profileByLoose: Record<string, any> = {};
     for (const pr of profileRows) {
-      profileByKey[String(pr.penyedia_key)] = pr;
+      const pk = String(pr.penyedia_key);
+      profileByKey[pk] = pr;
+      const lk = loosePenyediaKey(pk);
+      if (lk && (!profileByLoose[lk] || (profileByLoose[lk].kategori === "Belum Diklasifikasi" && pr.kategori !== "Belum Diklasifikasi"))) {
+        profileByLoose[lk] = pr;
+      }
     }
 
     // Filter baris realisasi berdasarkan filter satker / sumber transaksi / metode
@@ -151,14 +259,16 @@ export class PenyediaService {
       if (!key) continue;
 
       if (!aggMap[key]) {
-        const prof = profileByKey[key] ?? null;
+        const prof = profileByKey[key] ?? profileByLoose[loosePenyediaKey(key)] ?? null;
         aggMap[key] = {
           penyedia_key: key,
-          nama_penyedia: prof?.nama_penyedia || nama,
+          nama_penyedia: nama || prof?.nama_penyedia,
           kategori: VALID_KATEGORI.has(String(prof?.kategori)) ? String(prof.kategori) : "Belum Diklasifikasi",
           kota_kabupaten: prof?.kota_kabupaten ?? null,
           alamat: prof?.alamat ?? null,
+          no_telepon: prof?.no_telepon ?? null,
           npwp: prof?.npwp ?? null,
+          email: prof?.email ?? null,
           catatan: prof?.catatan ?? null,
           sumber_info: prof?.sumber_info ?? null,
           updated_by: prof?.updated_by ?? null,
@@ -194,7 +304,9 @@ export class PenyediaService {
       kategori: it.kategori,
       kota_kabupaten: it.kota_kabupaten,
       alamat: it.alamat,
+      no_telepon: it.no_telepon,
       npwp: it.npwp,
+      email: it.email,
       catatan: it.catatan,
       sumber_info: it.sumber_info,
       updated_by: it.updated_by,
@@ -213,7 +325,7 @@ export class PenyediaService {
     if (search) {
       const terms = N.keywords(search);
       list = list.filter((it: any) =>
-        N.containsAny(terms, it.nama_penyedia, it.kota_kabupaten, it.alamat, it.npwp, it.catatan)
+        N.containsAny(terms, it.nama_penyedia, it.kota_kabupaten, it.alamat, it.no_telepon, it.npwp, it.email, it.catatan)
       );
     }
 
@@ -287,7 +399,9 @@ export class PenyediaService {
           kategori: p.kategori,
           kota_kabupaten: p.kota_kabupaten,
           alamat: p.alamat,
+          no_telepon: p.no_telepon,
           npwp: p.npwp,
+          email: p.email,
           catatan: p.catatan,
         }];
 
@@ -303,26 +417,37 @@ export class PenyediaService {
         throw new ApiException(`Kategori tidak valid: ${kat}`, 400);
       }
 
-      const kota = raw.kota_kabupaten !== undefined ? (String(raw.kota_kabupaten ?? "").trim() || null) : undefined;
-      const alamat = raw.alamat !== undefined ? (String(raw.alamat ?? "").trim() || null) : undefined;
-      const npwp = raw.npwp !== undefined ? (String(raw.npwp ?? "").trim() || null) : undefined;
-      const catatan = raw.catatan !== undefined ? (String(raw.catatan ?? "").trim() || null) : undefined;
+      const hasKota = raw.kota_kabupaten !== undefined;
+      const hasAlamat = raw.alamat !== undefined;
+      const hasTelp = raw.no_telepon !== undefined;
+      const hasNpwp = raw.npwp !== undefined;
+      const hasEmail = raw.email !== undefined;
+      const hasCatatan = raw.catatan !== undefined;
+
+      const kota = hasKota ? (String(raw.kota_kabupaten ?? "").trim() || null) : null;
+      const alamat = hasAlamat ? (String(raw.alamat ?? "").trim() || null) : null;
+      const telp = hasTelp ? cleanPhoneCsv(String(raw.no_telepon ?? "")) : null;
+      const npwp = hasNpwp ? cleanNpwpCsv(String(raw.npwp ?? "")) : null;
+      const email = hasEmail ? cleanEmailCsv(String(raw.email ?? "")) : null;
+      const catatan = hasCatatan ? (String(raw.catatan ?? "").trim() || null) : null;
 
       await this.sql`
         INSERT INTO penyedia_profiles
-          (penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, npwp, catatan, sumber_info, updated_by, updated_at)
+          (penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, no_telepon, npwp, email, catatan, sumber_info, updated_by, updated_at)
         VALUES (
           ${key}, ${nama}, ${kat},
-          ${kota ?? null}, ${alamat ?? null}, ${npwp ?? null}, ${catatan ?? null},
+          ${kota}, ${alamat}, ${telp}, ${npwp}, ${email}, ${catatan},
           'manual', ${actor}, NOW()
         )
         ON CONFLICT (penyedia_key) DO UPDATE SET
           nama_penyedia = EXCLUDED.nama_penyedia,
           kategori = EXCLUDED.kategori,
-          kota_kabupaten = COALESCE(${kota ?? null}, penyedia_profiles.kota_kabupaten),
-          alamat = COALESCE(${alamat ?? null}, penyedia_profiles.alamat),
-          npwp = COALESCE(${npwp ?? null}, penyedia_profiles.npwp),
-          catatan = COALESCE(${catatan ?? null}, penyedia_profiles.catatan),
+          kota_kabupaten = CASE WHEN ${hasKota} THEN ${kota} ELSE penyedia_profiles.kota_kabupaten END,
+          alamat = CASE WHEN ${hasAlamat} THEN ${alamat} ELSE penyedia_profiles.alamat END,
+          no_telepon = CASE WHEN ${hasTelp} THEN ${telp} ELSE penyedia_profiles.no_telepon END,
+          npwp = CASE WHEN ${hasNpwp} THEN ${npwp} ELSE penyedia_profiles.npwp END,
+          email = CASE WHEN ${hasEmail} THEN ${email} ELSE penyedia_profiles.email END,
+          catatan = CASE WHEN ${hasCatatan} THEN ${catatan} ELSE penyedia_profiles.catatan END,
           sumber_info = 'manual',
           updated_by = ${actor},
           updated_at = NOW()`;
@@ -349,7 +474,8 @@ export class PenyediaService {
     // Agregasi per penyedia dulu dalam chunk agar tidak memicu query berulang untuk nama yang sama
     const mapByKey: Record<string, {
       key: string; nama: string; kota: string | null; alamat: string | null;
-      npwp: string | null; explicitKat: string | null;
+      no_telepon: string | null; npwp: string | null; email: string | null;
+      explicitKat: string | null; catatan: string | null;
     }> = {};
 
     for (const rawRow of rows) {
@@ -372,21 +498,49 @@ export class PenyediaService {
       const key = normalizePenyediaKey(nama);
       if (!key) continue;
 
-      const kota = getField("Kota/Kabupaten", "Kabupaten/Kota", "kota_kabupaten", "kabupaten", "kota", "daerah", "asal_daerah", "kab_kota", "kd_kabupaten") || null;
-      const alamat = getField("Alamat Penyedia", "Alamat", "alamat_penyedia", "alamat") || null;
-      const npwp = getField("NPWP Penyedia", "NPWP", "npwp_penyedia", "npwp") || null;
+      // Cek format khusus BPBJ `penyedia realisasi.csv` (Kolom C: Surakarta, Kolom D: Luar Daerah SOLO)
+      const rawColSolo = getField("Surakarta", "kolom_solo", "alamat_solo");
+      const rawColLuar = getField("Luar Daerah SOLO", "Luar Daerah Solo", "luar_daerah_solo", "alamat_luar_solo");
+
+      let kota = getField("Kota/Kabupaten", "Kabupaten/Kota", "kota_kabupaten", "kabupaten", "kota", "daerah", "asal_daerah", "kab_kota", "kd_kabupaten") || null;
+      let alamat = cleanAlamatCsv(getField("Alamat Penyedia", "Alamat", "alamat_penyedia", "alamat"));
+      const no_telepon = cleanPhoneCsv(getField("No. Telepon", "No Telepon", "no_telepon", "telepon", "telp", "no_telp", "hp", "no_hp"));
+      const npwp = cleanNpwpCsv(getField("NPWP Penyedia", "NPWP", "npwp_penyedia", "npwp"));
+      const email = cleanEmailCsv(getField("EMAIL", "Email", "email"));
       const katRaw = getField("Kategori", "kategori", "kategori_daerah", "domisili").toLowerCase();
+
       let explicitKat: string | null = null;
-      if (katRaw === "solo" || katRaw === "kota surakarta" || katRaw === "surakarta") explicitKat = "Solo";
-      else if (katRaw.includes("luar")) explicitKat = "Luar Solo";
+      let catatan: string | null = null;
+      if (rawColSolo || rawColLuar) {
+        if (rawColSolo && rawColLuar) {
+          explicitKat = "Solo";
+          alamat = cleanAlamatCsv(rawColSolo) ?? cleanAlamatCsv(rawColLuar) ?? alamat;
+          catatan = `Dua kolom CSV terisi (Solo: ${rawColSolo}; Luar Solo: ${rawColLuar})`;
+        } else if (rawColSolo) {
+          explicitKat = "Solo";
+          alamat = cleanAlamatCsv(rawColSolo) ?? alamat;
+          if (!kota) kota = "Kota Surakarta";
+        } else if (rawColLuar) {
+          explicitKat = "Luar Solo";
+          alamat = cleanAlamatCsv(rawColLuar) ?? alamat;
+        }
+      }
+      if (!explicitKat) {
+        if (katRaw === "solo" || katRaw === "kota surakarta" || katRaw === "surakarta") explicitKat = "Solo";
+        else if (katRaw.includes("luar")) explicitKat = "Luar Solo";
+      }
+      if (!kota && explicitKat === "Solo") kota = "Kota Surakarta";
 
       if (!mapByKey[key]) {
-        mapByKey[key] = { key, nama, kota, alamat, npwp, explicitKat };
+        mapByKey[key] = { key, nama, kota, alamat, no_telepon, npwp, email, explicitKat, catatan };
       } else {
         if (!mapByKey[key].kota && kota) mapByKey[key].kota = kota;
         if (!mapByKey[key].alamat && alamat) mapByKey[key].alamat = alamat;
+        if (!mapByKey[key].no_telepon && no_telepon) mapByKey[key].no_telepon = no_telepon;
         if (!mapByKey[key].npwp && npwp) mapByKey[key].npwp = npwp;
+        if (!mapByKey[key].email && email) mapByKey[key].email = email;
         if (!mapByKey[key].explicitKat && explicitKat) mapByKey[key].explicitKat = explicitKat;
+        if (!mapByKey[key].catatan && catatan) mapByKey[key].catatan = catatan;
       }
     }
 
@@ -404,12 +558,15 @@ export class PenyediaService {
       const existing = await this.sql`
         SELECT kategori FROM penyedia_profiles WHERE penyedia_key = ${item.key} LIMIT 1`;
       if (existing.length > 0 && !overwrite && existing[0].kategori !== "Belum Diklasifikasi") {
-        // Update metadata kota/alamat/npwp tanpa menimpa kategori yang sudah diklasifikasi manual
+        // Update metadata kota/alamat/telepon/npwp/email tanpa menimpa kategori yang sudah diklasifikasi manual
         await this.sql`
           UPDATE penyedia_profiles SET
             kota_kabupaten = COALESCE(${item.kota}, kota_kabupaten),
             alamat = COALESCE(${item.alamat}, alamat),
+            no_telepon = COALESCE(${item.no_telepon}, no_telepon),
             npwp = COALESCE(${item.npwp}, npwp),
+            email = COALESCE(${item.email}, email),
+            catatan = COALESCE(${item.catatan}, catatan),
             updated_at = NOW()
           WHERE penyedia_key = ${item.key}`;
         skipped++;
@@ -418,9 +575,9 @@ export class PenyediaService {
 
       await this.sql`
         INSERT INTO penyedia_profiles
-          (penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, npwp, sumber_info, updated_by, updated_at)
+          (penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, no_telepon, npwp, email, catatan, sumber_info, updated_by, updated_at)
         VALUES (
-          ${item.key}, ${item.nama}, ${kat}, ${item.kota}, ${item.alamat}, ${item.npwp},
+          ${item.key}, ${item.nama}, ${kat}, ${item.kota}, ${item.alamat}, ${item.no_telepon}, ${item.npwp}, ${item.email}, ${item.catatan},
           'csv_realisasi', ${actor}, NOW()
         )
         ON CONFLICT (penyedia_key) DO UPDATE SET
@@ -431,7 +588,10 @@ export class PenyediaService {
           END,
           kota_kabupaten = COALESCE(EXCLUDED.kota_kabupaten, penyedia_profiles.kota_kabupaten),
           alamat = COALESCE(EXCLUDED.alamat, penyedia_profiles.alamat),
+          no_telepon = COALESCE(EXCLUDED.no_telepon, penyedia_profiles.no_telepon),
           npwp = COALESCE(EXCLUDED.npwp, penyedia_profiles.npwp),
+          email = COALESCE(EXCLUDED.email, penyedia_profiles.email),
+          catatan = COALESCE(EXCLUDED.catatan, penyedia_profiles.catatan),
           sumber_info = 'csv_realisasi',
           updated_by = ${actor},
           updated_at = NOW()`;

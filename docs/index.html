@@ -3106,8 +3106,8 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <div class="combo-chips" id="peny-satker-chips"></div>
             </div>
             <div class="fld" style="grid-column:span 2">
-              <label>Cari Nama Penyedia / Kota / Alamat / NPWP</label>
-              <input id="peny-search" type="text" placeholder="Ketik nama PT/CV/toko, kota, atau alamat..." onkeydown="if(event.key==='Enter')applyPeny()"/>
+              <label>Cari Nama Penyedia / Kota / Alamat / No. Telepon / NPWP</label>
+              <input id="peny-search" type="text" placeholder="Ketik nama PT/CV/toko, kota, alamat, no. telepon, atau NPWP..." onkeydown="if(event.key==='Enter')applyPeny()"/>
             </div>
           </div>
 
@@ -3117,19 +3117,20 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
             <button type="button" class="btn btn-ghost btn-sm" style="margin-left:auto;border:1px solid #CBD5E1" onclick="togglePenyCsvPanel()">
-              📤 Import Kota / Alamat dari CSV Realisasi
+              📤 Import CSV Penyedia (Alamat / Telp / NPWP)
             </button>
           </div>
 
           <!-- Panel Opsional Import CSV -->
           <div id="peny-csv-panel" class="hidden" style="margin-top:12px;padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px">
             <div style="font-size:12.5px;font-weight:700;color:#1E3A5F;margin-bottom:4px">
-              📤 Ambil Daftar &amp; Deteksi Otomatis Domisili dari File CSV Realisasi / LPSE
+              📤 Ambil Daftar, Alamat, No. Telepon &amp; NPWP Penyedia dari CSV
             </div>
             <p style="font-size:11.5px;color:#64748B;margin-bottom:10px;line-height:1.45">
-              Unggah CSV Realisasi atau daftar penyedia yang memiliki kolom <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Nama Penyedia</code>
-              (dan opsional kolom <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kota/Kabupaten</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Alamat</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">NPWP</code>, atau <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kategori</code>).
-              Penyedia dengan kota/alamat mengandung <b>Surakarta / Kota Solo</b> otomatis ditandai <b>Solo</b>, sedangkan daerah lain (termasuk <i>Solo Baru / Sukoharjo</i>) ditandai <b>Luar Solo</b>.
+              Mendukung format <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Nama Penyedia</code> + kolom
+              <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Surakarta</code> (Solo) / <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Luar Daerah SOLO</code>, maupun format
+              <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Alamat</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">No. Telepon</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">NPWP</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kota/Kabupaten</code>, atau <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kategori</code>.
+              Penanda kosong/placeholder pada alamat otomatis dibersihkan tanpa mengubah kategori Solo / Luar Solo.
             </p>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <input type="file" id="file-peny-csv" accept=".csv" style="font-size:12px"/>
@@ -3169,9 +3170,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <tr>
                 <th style="width:34px;text-align:center"><input type="checkbox" id="peny-chk-all" onclick="toggleAllPenyChecks(this)" style="cursor:pointer;accent-color:#2563EB"/></th>
                 <th style="width:42px">#</th>
-                <th style="min-width:210px">Nama Penyedia</th>
-                <th style="min-width:160px">Kota / Alamat</th>
-                <th style="min-width:220px">Kategori Daerah</th>
+                <th style="min-width:200px">Nama Penyedia</th>
+                <th style="min-width:170px">Kota / Alamat</th>
+                <th style="min-width:155px">No. Telepon &amp; NPWP</th>
+                <th style="min-width:200px">Kategori Daerah</th>
                 <th class="text-center">Transaksi</th>
                 <th>Sumber Transaksi</th>
                 <th class="text-right">Total Nilai Kontrak</th>
@@ -3179,7 +3181,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               </tr>
             </thead>
             <tbody id="peny-tbody">
-              <tr><td colspan="9"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia...</p></div></td></tr>
+              <tr><td colspan="10"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia...</p></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -3228,15 +3230,19 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
           <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Alamat</label>
           <textarea id="mpn-alamat" rows="2" placeholder="Alamat lengkap penyedia (opsional)..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:13px;outline:none;font-family:inherit"></textarea>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">No. Telepon</label>
+            <input id="mpn-telp" type="text" placeholder="Contoh: 0812xxxx / (0271)xxxx" style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;font-family:monospace;outline:none"/>
+          </div>
           <div>
             <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">NPWP</label>
             <input id="mpn-npwp" type="text" placeholder="Opsional" style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;font-family:monospace;outline:none"/>
           </div>
-          <div>
-            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Catatan</label>
-            <input id="mpn-catatan" type="text" placeholder="Catatan admin..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;outline:none"/>
-          </div>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Catatan</label>
+          <input id="mpn-catatan" type="text" placeholder="Catatan admin..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;outline:none"/>
         </div>
       </div>
       <div style="padding:14px 22px;border-top:1px solid #E2E8F0;display:flex;gap:10px">
@@ -6563,6 +6569,7 @@ function parseCSV(text) {
     if(vals.length)rows.push(vals); pos=nextPos;
     if(pos<norm.length&&norm[pos]==='\n')pos++;
   }
+  while (rows.length > 0 && rows[0].every(x => x.trim() === '')) rows.shift();
   if(rows.length<2)return[];
   const headers=rows[0].map(h=>h.replace(/^"|"$/g,'').trim());
   return rows.slice(1).filter(r=>r.some(x=>x.trim()!=='')).map(vals=>{
@@ -9715,6 +9722,7 @@ function openPenyModalByKey(key) {
   document.getElementById('mpn-nama').value = item.nama_penyedia || '';
   document.getElementById('mpn-kota').value = item.kota_kabupaten || '';
   document.getElementById('mpn-alamat').value = item.alamat || '';
+  document.getElementById('mpn-telp').value = item.no_telepon || '';
   document.getElementById('mpn-npwp').value = item.npwp || '';
   document.getElementById('mpn-catatan').value = item.catatan || '';
   const kat = item.kategori || 'Belum Diklasifikasi';
@@ -9732,6 +9740,7 @@ async function savePenyModal() {
   const kategori = document.querySelector('input[name="mpn-kat"]:checked')?.value || 'Belum Diklasifikasi';
   const kota_kabupaten = v('mpn-kota');
   const alamat = v('mpn-alamat');
+  const no_telepon = v('mpn-telp');
   const npwp = v('mpn-npwp');
   const catatan = v('mpn-catatan');
   const btn = document.getElementById('btn-save-peny');
@@ -9740,7 +9749,7 @@ async function savePenyModal() {
     const res = await api({
       action: 'savePenyediaKategori',
       token: S.adminToken,
-      items: [{ penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, npwp, catatan }],
+      items: [{ penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, no_telepon, npwp, catatan }],
     });
     if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan penyedia.');
     closePenyModal();
@@ -9811,7 +9820,7 @@ async function loadPenyedia(page = 1) {
   if (masterChk) masterChk.checked = false;
 
   const tbody = document.getElementById('peny-tbody');
-  if (tbody) tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia dari Realisasi...</p></div></td></tr>`;
+  if (tbody) tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia dari Realisasi...</p></div></td></tr>`;
 
   try {
     const tahun = v('g-tahun');
@@ -9866,7 +9875,7 @@ async function loadPenyedia(page = 1) {
     document.getElementById('peny-next').disabled = page >= PENY.totalPages;
 
     if (!PENY.items.length) {
-      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><p>Tidak ada penyedia untuk filter/periode ini.</p></div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada penyedia untuk filter/periode ini.</p></div></td></tr>`;
       return;
     }
 
@@ -9882,7 +9891,12 @@ async function loadPenyedia(page = 1) {
       const trBadges = (it.sumber_transaksi_list || []).slice(0, 3).map(t => `<span class="badge b-blue" style="font-size:10px;margin:1px">${comboEsc(t)}</span>`).join(' ');
       const lokasiHtml = [
         it.kota_kabupaten ? `<div style="font-weight:600;color:#1E293B">${comboEsc(it.kota_kabupaten)}</div>` : '',
-        it.alamat ? `<div style="font-size:10.5px;color:#64748B">${comboEsc(String(it.alamat).slice(0, 65))}${String(it.alamat).length > 65 ? '…' : ''}</div>` : '',
+        it.alamat ? `<div style="font-size:10.5px;color:#64748B">${comboEsc(String(it.alamat).slice(0, 75))}${String(it.alamat).length > 75 ? '…' : ''}</div>` : '',
+      ].join('') || '<span style="color:#CBD5E1;font-size:11px">—</span>';
+      const kontakHtml = [
+        it.no_telepon ? `<div class="mono" style="font-size:11px;font-weight:600;color:#0F172A">📞 ${comboEsc(it.no_telepon)}</div>` : '',
+        it.npwp ? `<div class="mono" style="font-size:10.5px;color:#475569;margin-top:2px">NPWP: ${comboEsc(it.npwp)}</div>` : '',
+        it.email ? `<div style="font-size:10px;color:#64748B;margin-top:1px">✉ ${comboEsc(it.email)}</div>` : '',
       ].join('') || '<span style="color:#CBD5E1;font-size:11px">—</span>';
 
       return `<tr>
@@ -9892,11 +9906,11 @@ async function loadPenyedia(page = 1) {
           <div style="font-weight:700;color:#0F1C2E;font-size:12px">${comboEsc(it.nama_penyedia)}</div>
           <div style="font-size:10.5px;color:#64748B;margin-top:2px">
             ${fmt(it.jumlah_opd)} OPD${it.opd_sample?.length ? ` (${comboEsc(it.opd_sample[0])}${it.jumlah_opd > 1 ? ', …' : ''})` : ''}
-            ${it.npwp ? ` · <span class="mono">${comboEsc(it.npwp)}</span>` : ''}
           </div>
           ${it.catatan ? `<div style="font-size:10px;color:#6D28D9;margin-top:2px">📝 ${comboEsc(it.catatan)}</div>` : ''}
         </td>
         <td style="font-size:11.5px">${lokasiHtml}</td>
+        <td style="font-size:11px">${kontakHtml}</td>
         <td>
           <div style="margin-bottom:4px">${katBdg}</div>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
@@ -9922,7 +9936,7 @@ async function loadPenyedia(page = 1) {
       </tr>`;
     }).join('');
   } catch (e) {
-    if (tbody) tbody.innerHTML = `<tr><td colspan="9"><div class="error-state">⚠ ${comboEsc(e.message)}</div></td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="10"><div class="error-state">⚠ ${comboEsc(e.message)}</div></td></tr>`;
   }
 }
 
@@ -9949,9 +9963,9 @@ async function exportPenyediaCSV() {
     Swal.close();
     const items = res.data?.items || [];
     if (!items.length) { Swal.fire('Tidak ada data', 'Tidak ada penyedia pada filter saat ini.', 'info'); return; }
-    const headers = ['No', 'Nama Penyedia', 'Kategori Daerah', 'Kota/Kabupaten', 'Alamat', 'NPWP', 'Jumlah Transaksi', 'Selesai', 'Sedang Berjalan', 'Total Nilai Kontrak', 'Sumber Transaksi', 'Jumlah OPD', 'Catatan'];
+    const headers = ['No', 'Nama Penyedia', 'Kategori Daerah', 'Kota/Kabupaten', 'Alamat', 'No. Telepon', 'NPWP', 'Email', 'Jumlah Transaksi', 'Selesai', 'Sedang Berjalan', 'Total Nilai Kontrak', 'Sumber Transaksi', 'Jumlah OPD', 'Catatan'];
     const rows = items.map((it, i) => [
-      i + 1, it.nama_penyedia, it.kategori, it.kota_kabupaten || '', it.alamat || '', it.npwp || '',
+      i + 1, it.nama_penyedia, it.kategori, it.kota_kabupaten || '', it.alamat || '', it.no_telepon || '', it.npwp || '', it.email || '',
       it.jumlah_transaksi, it.selesai, it.sedang_berjalan, it.total_nilai,
       (it.sumber_transaksi_list || []).join('; '), it.jumlah_opd, it.catatan || '',
     ]);
