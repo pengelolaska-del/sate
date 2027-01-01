@@ -122,20 +122,20 @@ export class EfisiensiRowsService {
       const realRows = lite
         ? (seenArr.length === 0
             ? await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_penyedia, metode_pengadaan,
-                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                jenis_pengadaan, sumber_dana, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
             : await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_penyedia, metode_pengadaan,
-                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                jenis_pengadaan, sumber_dana, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records
                 WHERE periode = ${pr}
                   AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
                 ORDER BY id`)
         : (seenArr.length === 0
             ? await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_paket, nama_penyedia, metode_pengadaan,
-                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                jenis_pengadaan, sumber_dana, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
             : await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_paket, nama_penyedia, metode_pengadaan,
-                jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
+                jenis_pengadaan, sumber_dana, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records
                 WHERE periode = ${pr}
                   AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
@@ -193,6 +193,7 @@ export class EfisiensiRowsService {
             nama_paket_realisasi: lite ? null : r.nama_paket_realisasi,
             nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
             jenis_pengadaan: (real.jenis_pengadaan ?? "") || "",
+            sumber_dana: (real.sumber_dana ?? "") || "",
             sumber_transaksi: real.sumber_transaksi ?? "",
             pagu_rup: Number(r.pagu_rup),
             manual_pagu: hasManual ? manualPagu[kp] : null,
@@ -214,7 +215,8 @@ export class EfisiensiRowsService {
           nama_paket_rup: null,
           nama_paket_realisasi: lite ? "" : ((r.nama_paket_realisasi || (real.nama_paket ?? "")) || ""),
           nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
-          jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_transaksi: real.sumber_transaksi ?? "",
+          jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_dana: (real.sumber_dana ?? "") || "",
+          sumber_transaksi: real.sumber_transaksi ?? "",
           pagu: hasManual ? manualPagu[kp] : 0,
           nilai_kontrak: Number(r.nilai_kontrak),
           status_realisasi: statusFinal(kp, real.status_paket ?? null),
@@ -240,7 +242,8 @@ export class EfisiensiRowsService {
             nama_paket_rup: null,
             nama_paket_realisasi: lite ? "" : (real.nama_paket ?? ""),
             nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
-            jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_transaksi: real.sumber_transaksi ?? "",
+            jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_dana: (real.sumber_dana ?? "") || "",
+            sumber_transaksi: real.sumber_transaksi ?? "",
             pagu: hasManual ? manualPagu[kp] : 0,
             nilai_kontrak: Number(real.nilai_kontrak ?? 0),
             status_realisasi: statusFinal(kp, real.status_paket ?? null),
@@ -271,6 +274,7 @@ export class EfisiensiRowsService {
           nama_satker: g0.nama_satker, nama_paket_rup: g0.nama_paket_rup,
           nama_paket_realisasi: g0.nama_paket_realisasi, nama_penyedia: g0.nama_penyedia,
           metode_pengadaan: g0.metode_pengadaan, jenis_pengadaan: g0.jenis_pengadaan,
+          sumber_dana: g0.sumber_dana ?? "",
           sumber_transaksi: g0.sumber_transaksi,
           pagu: g0.use_manual_selesai ? g0.manual_pagu : g0.pagu_rup,
           nilai_kontrak: g0.nilai_kontrak,
@@ -294,6 +298,7 @@ export class EfisiensiRowsService {
         nama_paket_realisasi: lite ? null : [...new Set(group.map(g => g.nama_paket_realisasi).filter(Boolean))].join(" | "),
         nama_penyedia: [...new Set(group.map(g => g.nama_penyedia).filter(Boolean))].join(", "),
         metode_pengadaan: g0.metode_pengadaan, jenis_pengadaan: g0.jenis_pengadaan,
+        sumber_dana: g0.sumber_dana ?? "",
         sumber_transaksi: g0.sumber_transaksi,
         pagu: allUseManual ? group.reduce((s, g) => s + Number(g.manual_pagu ?? 0), 0) : g0.pagu_rup,
         nilai_kontrak: group.reduce((s, g) => s + g.nilai_kontrak, 0),
@@ -307,6 +312,7 @@ export class EfisiensiRowsService {
           kode_paket: r.kode_paket, nama_penyedia: r.nama_penyedia,
           nilai_kontrak: r.nilai_kontrak, status_realisasi: r.status_realisasi,
           sumber_transaksi: r.sumber_transaksi ?? "", metode_pengadaan: r.metode_pengadaan ?? "",
+          jenis_pengadaan: r.jenis_pengadaan ?? "", sumber_dana: r.sumber_dana ?? "",
           nama_paket_realisasi: r.nama_paket_realisasi, periode: r.periode,
           kode_satker: r.kode_satker, nama_satker: r.nama_satker,
         })),

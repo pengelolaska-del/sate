@@ -2103,6 +2103,17 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       </div>
     </div>
 
+    <!-- Banner Rekonsiliasi Selisih Filter (RUP vs Realisasi) -->
+    <div id="sand-rekon-notice" style="display:none;margin:-4px 0 14px;padding:10px 14px;font-size:12px;color:#1E3A5F;background:#F8FAFC;border:1px solid #CBD5E1;border-left:4px solid #2563EB;border-radius:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div id="sand-rekon-notice-text" style="line-height:1.5"></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" id="sand-rekon-detail-btn" class="btn btn-ghost" style="font-size:11px;padding:4px 10px;border:1px solid #CBD5E1;background:#fff" onclick="showSandRekonDiffModal()">🔍 Lihat Rincian Selisih</button>
+          <button type="button" id="sand-rekon-basis-btn" class="btn" style="font-size:11px;padding:4px 11px;background:#1E3A5F;color:#fff;border-radius:7px;font-weight:700" onclick="toggleSandFilterBasis()">⇄ Samakan Tabel dgn Realisasi</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Rincian KPI Sandingan RUP -->
     <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#475569;text-transform:uppercase;margin:4px 0 6px">
       Rincian Sandingan RUP (Paket RUP, Status &amp; Efisiensi)
@@ -3608,7 +3619,7 @@ const CLIENT_MUTATING_ACTIONS = new Set([
   'createAdminUser', 'toggleAdminUser', 'savePenyediaKategori', 'importPenyediaCsv',
 ]);
 
-const CLIENT_CACHE_PREFIX = 'sate_api_cache:';
+const CLIENT_CACHE_PREFIX = 'sate_api_cache_v2:';
 
 function canonicalClientVal(v) {
   if (v === null || v === undefined) return undefined;
@@ -8126,6 +8137,7 @@ function applySand()  {
 }
 function resetSand()  {
   SAND.f = {};
+  SAND.filterBasis = '';
   comboClear('sand-satker');
   ['sand-metode','sand-jenis','sand-status','sand-sumber','sand-transaksi'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
@@ -8139,6 +8151,78 @@ function resetSand()  {
   setSandView('detail');
   loadSandingan(1);
 }
+function renderSandRekonNotice() {
+  const box = document.getElementById('sand-rekon-notice');
+  if (!box) return;
+  const rk = SAND.rekonSelisih;
+  const isRealBasis = SAND.filterBasis === 'realisasi';
+  if (!rk && !isRealBasis) { box.style.display = 'none'; return; }
+  const txtEl = document.getElementById('sand-rekon-notice-text');
+  const detBtn = document.getElementById('sand-rekon-detail-btn');
+  const basBtn = document.getElementById('sand-rekon-basis-btn');
+  if (isRealBasis) {
+    if (txtEl) txtEl.innerHTML = `📌 <b>Mode Tabel Basis Realisasi Aktif:</b> Tabel Sandingan di bawah disaring mengikuti klasifikasi <b>Data Realisasi</b> (<b>${fmt(rk?.sandingan_tx || 0)}</b> transaksi · ${IDRf(rk?.sandingan_nilai || 0)}), sehingga paket RUP yang belum terealisasi / beda klasifikasi RUP tidak ditampilkan.`;
+    if (detBtn) detBtn.style.display = 'none';
+    if (basBtn) { basBtn.textContent = '↺ Kembalikan ke Basis RUP (Default)'; basBtn.style.background = '#475569'; }
+    box.style.display = 'block';
+    return;
+  }
+  const nInReal = Number(rk.hanya_di_realisasi_count || 0);
+  const nInSand = Number(rk.hanya_di_sandingan_count || 0);
+  if (nInReal === 0 && nInSand === 0) { box.style.display = 'none'; return; }
+  const parts = [];
+  if (nInReal > 0) parts.push(`<b style="color:#15803D">+${fmt(nInReal)} transaksi</b> (${IDRf(rk.hanya_di_realisasi_nilai || 0)}) sesuai filter di <b>Realisasi</b> namun RUP-nya tercatat pada kategori lain`);
+  if (nInSand > 0) parts.push(`<b style="color:#B45309">−${fmt(nInSand)} transaksi</b> (${IDRf(rk.hanya_di_sandingan_nilai || 0)}) berada di <b>RUP kategori ini</b> namun Realisasinya tercatat di kategori lain`);
+  if (txtEl) {
+    txtEl.innerHTML = `ℹ️ <b>Selisih Lintas Kategori (Menu Realisasi ${fmt(rk.realisasi_tx)} vs Rincian Sandingan RUP ${fmt(rk.sandingan_tx)}):</b> ${parts.join(' · ')}.`;
+  }
+  if (detBtn) { detBtn.style.display = ''; detBtn.textContent = `🔍 Lihat Rincian Selisih (${fmt(nInReal + nInSand)})`; }
+  if (basBtn) { basBtn.textContent = `⇄ Samakan Tabel dgn Realisasi (${fmt(rk.realisasi_tx)})`; basBtn.style.background = '#1E3A5F'; }
+  box.style.display = 'block';
+}
+
+function toggleSandFilterBasis() {
+  SAND.filterBasis = SAND.filterBasis === 'realisasi' ? '' : 'realisasi';
+  loadSandingan(1);
+}
+
+function showSandRekonDiffModal() {
+  const rk = SAND.rekonSelisih;
+  if (!rk) return;
+  const tbl = (items, title, badgeClr) => {
+    if (!items || !items.length) return '';
+    const rows = items.map((x, i) => `<tr style="border-bottom:1px solid #F1F5F9">
+      <td style="padding:5px 7px;color:#94A3B8" class="mono">${i + 1}</td>
+      <td style="padding:5px 7px"><div style="font-weight:600;color:#0F172A">${comboEsc(x.nama_satker || '—')}</div><div class="mono" style="font-size:10px;color:#64748B">Pkt: ${comboEsc(x.kode_paket)}${x.kode_rup ? ' · RUP: ' + comboEsc(x.kode_rup) : ''}</div></td>
+      <td style="padding:5px 7px">${comboEsc((x.nama_paket || '—').slice(0, 80))}</td>
+      <td style="padding:5px 7px;font-size:10.5px"><span style="color:#475569">RUP:</span> <b>${comboEsc(x.jenis_rup)}</b> / ${comboEsc(x.metode_rup)} / ${comboEsc(x.sumber_rup)}<br><span style="color:#15803D">Real:</span> <b>${comboEsc(x.jenis_real)}</b> / ${comboEsc(x.metode_real)} / ${comboEsc(x.sumber_real)}</td>
+      <td style="padding:5px 7px;text-align:right;white-space:nowrap" class="mono">${IDRf(x.nilai_kontrak || 0)}</td>
+    </tr>`).join('');
+    return `<div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:${badgeClr};margin-bottom:6px">${title} (${items.length} baris${items.length >= 100 ? ', maks 100 ditampilkan' : ''})</div>
+      <div style="max-height:240px;overflow:auto;border:1px solid #E2E8F0;border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left">
+          <thead style="background:#F8FAFC;position:sticky;top:0"><tr>
+            <th style="padding:6px 7px">#</th><th style="padding:6px 7px">OPD &amp; Kode</th><th style="padding:6px 7px">Nama Paket</th><th style="padding:6px 7px">Perbandingan RUP vs Realisasi</th><th style="padding:6px 7px;text-align:right">Nilai Kontrak</th>
+          </tr></thead><tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  };
+  Swal.fire({
+    title: '🔍 Rincian Selisih Filter RUP vs Realisasi',
+    html: `<div style="text-align:left;font-size:12px;color:#475569;margin-bottom:10px">
+             Menu Realisasi: <b>${fmt(rk.realisasi_tx)} transaksi</b> (${IDRf(rk.realisasi_nilai)}) ·
+             Sandingan berdasar RUP: <b>${fmt(rk.sandingan_tx)} transaksi</b> (${IDRf(rk.sandingan_nilai)})
+           </div>
+           ${tbl(rk.hanya_di_realisasi_items, '➕ Sesuai filter di Realisasi, RUP tercatat kategori lain', '#15803D')}
+           ${tbl(rk.hanya_di_sandingan_items, '➖ Masuk filter RUP ini, namun Realisasi tercatat kategori lain', '#B45309')}`,
+    width: 860,
+    confirmButtonText: 'Tutup',
+    confirmButtonColor: '#1E3A5F',
+  });
+}
+
 function pageSand(d) { loadSandingan(Math.max(1, Math.min(SAND.totalPages, SAND.page + d))); }
 
 // Ganti jumlah baris per halaman (50/100/200/500), lalu reload dari halaman 1
@@ -8454,6 +8538,7 @@ async function loadSandingan(page=1) {
       sumber_transaksi: f.sumber_transaksi || undefined,
       search:           f.search           || undefined,
       hanya_gabungan:   f.hanya_gabungan    || undefined,
+      filter_basis:     SAND.filterBasis   || undefined,
       sort_by:          SAND.sort.by       || undefined,
       sort_dir:         SAND.sort.dir      || undefined,
       page,
@@ -8466,6 +8551,8 @@ async function loadSandingan(page=1) {
     SAND.total      = d.total      || 0;
     SAND.totalPages = d.total_pages || 1;
     SAND.autoSeparateGabungan = !!d.auto_separate_gabungan;
+    SAND.rekonSelisih = d.rekon_selisih || null;
+    SAND.filterBasis = d.filter_basis === 'realisasi' ? 'realisasi' : '';
 
     // ── KPI summary ──
     const st = d.summary || {};
@@ -8473,20 +8560,30 @@ async function loadSandingan(page=1) {
     // ── KPI Realisasi Aktual (Sesuai Menu Realisasi) ──
     const realTxAll = Number(st.realisasi_total_transaksi ?? ((st.transaksi_total || 0) + (st.transaksi_dipisah || 0)));
     const realKontrakAll = Number(st.realisasi_total_kontrak ?? ((st.total_kontrak_semua ?? st.total_kontrak ?? 0) + (st.kontrak_dipisah || 0)));
+    const activeFilterParts = [
+      f.jenis_pengadaan ? `Jenis: ${comboEsc(f.jenis_pengadaan)}` : '',
+      f.metode_pengadaan ? `Metode: ${comboEsc(f.metode_pengadaan)}` : '',
+      f.sumber_dana ? `Sumber Dana: ${comboEsc(f.sumber_dana)}` : '',
+      f.sumber_transaksi ? `Sumber Transaksi: ${comboEsc(f.sumber_transaksi)}` : '',
+    ].filter(Boolean);
     const realTxEl = document.getElementById('sand-real-kpi-tx');
     const realTxSubEl = document.getElementById('sand-real-kpi-tx-sub');
     const realKonEl = document.getElementById('sand-real-kpi-kontrak');
     const realKonSubEl = document.getElementById('sand-real-kpi-kontrak-sub');
     if (realTxEl) realTxEl.textContent = fmt(realTxAll);
     if (realTxSubEl) {
-      realTxSubEl.innerHTML = (st.transaksi_dipisah || 0) > 0
-        ? `<b>${fmt(st.transaksi_total || 0)}</b> transaksi aktif di Sandingan + <b>${fmt(st.transaksi_dipisah)}</b> di <a href="#gabungan" onclick="openGabunganFromSandingan();return false" style="color:#4338CA;font-weight:700;text-decoration:underline">Paket Gabungan</a>`
-        : `Sesuai jumlah transaksi menu Data Realisasi (${f.sumber_transaksi ? 'Filter: ' + comboEsc(f.sumber_transaksi) : 'Periode ' + (bulan ? tahun + '-' + bulan : tahun)})`;
+      const sandAllTx = Number(st.sandingan_total_transaksi_all ?? ((st.transaksi_total || 0) + (st.transaksi_dipisah || 0)));
+      if ((st.transaksi_dipisah || 0) > 0 && realTxAll === sandAllTx) {
+        realTxSubEl.innerHTML = `<b>${fmt(st.transaksi_total || 0)}</b> transaksi aktif di Sandingan + <b>${fmt(st.transaksi_dipisah)}</b> di <a href="#gabungan" onclick="openGabunganFromSandingan();return false" style="color:#4338CA;font-weight:700;text-decoration:underline">Paket Gabungan</a>`;
+      } else {
+        realTxSubEl.innerHTML = `Sesuai menu Data Realisasi${activeFilterParts.length ? ` (${activeFilterParts.join(' · ')})` : ` (Periode ${bulan ? tahun + '-' + bulan : tahun})`}`;
+      }
     }
     if (realKonEl) realKonEl.textContent = IDRf(realKontrakAll);
     if (realKonSubEl) {
-      realKonSubEl.textContent = `Periode: ${bulan ? tahun + '-' + bulan : tahun}` + (f.sumber_transaksi ? ` · Sumber Transaksi: ${f.sumber_transaksi}` : '');
+      realKonSubEl.textContent = `Periode: ${bulan ? tahun + '-' + bulan : tahun}` + (activeFilterParts.length ? ` · ${activeFilterParts.join(' · ')}` : '');
     }
+    renderSandRekonNotice();
 
     updateGabunganIndicators(
       SAND.autoSeparateGabungan,
