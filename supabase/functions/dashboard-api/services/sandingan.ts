@@ -153,12 +153,15 @@ export class SandinganService {
 
   compose(efiRows: any[], rup: Record<string, any>, enumSumberTransaksi: string[], manualPaguSet: Set<string>, overrides: Record<string, any>, splits: Record<string, any>, aliasesByBaru: Record<string, any[]> = {}, autoSeparateGabungan = false): any {
     const claimsByRup: Record<string, any[]> = {};
-    for (const r of efiRows) {
-      const parts = N.splitKodeRup(r.kode_rup ?? null);
+    const claimedEfiIdx = new Set<number>();
+    efiRows.forEach((r: any, efiIdx: number) => {
+      const parts = N.splitKodeRup(r.kode_rup ?? null).filter((krPart) => krPart in rup);
+      if (parts.length === 0) return;
+      claimedEfiIdx.add(efiIdx);
       for (let idx = 0; idx < parts.length; idx++) {
         (claimsByRup[parts[idx]] ??= []).push({ ...r, _isPrimaryRup: idx === 0, _rupGroupSize: parts.length });
       }
-    }
+    });
 
     const enumSumber = [...new Set(Object.values(rup).map((r: any) => r.sumber_dana).filter(Boolean))].sort();
     const satkerMap: Record<string, any> = {};
@@ -186,9 +189,9 @@ export class SandinganService {
       rows.push(...extra);
     }
 
-    // Orphan
-    for (const r of efiRows) {
-      if (!r.is_unmatched) continue;
+    // Orphan (hanya yang benar-benar belum ter-attach ke RUP manapun)
+    efiRows.forEach((r: any, efiIdx: number) => {
+      if (!r.is_unmatched || claimedEfiIdx.has(efiIdx)) return;
       rows.push({
         kode_rup: "UNMATCHED-" + r.kode_paket, periode: r.periode ?? null,
         kode_satker: r.kode_satker, nama_satker: r.nama_satker,
@@ -208,7 +211,7 @@ export class SandinganService {
         excluded_dari_efisiensi: !!r.excluded_dari_efisiensi,
         realisasi_list: null, jumlah_transaksi: 1,
       });
-    }
+    });
 
     return { rows, enumSumber, enumSatker, enumSumberTransaksi, auto_separate_gabungan: autoSeparateGabungan };
   }
@@ -231,8 +234,8 @@ export class SandinganService {
       : "Campuran";
     return {
       ...row,
-      nilai_kontrak: matching.reduce((s: number, x: any) => s + Number(x.nilai_kontrak ?? 0), 0),
-      jumlah_transaksi: matching.length,
+      nilai_kontrak: matching.reduce((s: number, x: any) => s + (x._isPrimaryRup !== false ? Number(x.nilai_kontrak ?? 0) : 0), 0),
+      jumlah_transaksi: matching.filter((x: any) => x._isPrimaryRup !== false).length,
       status_realisasi: stFinal,
       sumber_transaksi: matching[0].sumber_transaksi ?? row.sumber_transaksi,
       nama_penyedia: [...new Set(matching.map((x: any) => x.nama_penyedia).filter(Boolean))].join(", ") || row.nama_penyedia,
@@ -244,13 +247,20 @@ export class SandinganService {
     const st = claims.map(c => c.status_realisasi);
     const list: any[] = [];
     for (const c of claims) {
-      if (c.realisasi_list?.length > 0) list.push(...c.realisasi_list);
-      else list.push({
-        kode_paket: c.kode_paket, nama_penyedia: c.nama_penyedia,
-        nilai_kontrak: c.nilai_kontrak, status_realisasi: c.status_realisasi,
-        sumber_transaksi: c.sumber_transaksi ?? null, metode_pengadaan: c.metode_pengadaan ?? null,
-        periode: c.periode ?? null, kode_satker: c.kode_satker, nama_satker: c.nama_satker,
-      });
+      const isPrim = c._isPrimaryRup !== false;
+      if (c.realisasi_list?.length > 0) {
+        for (const item of c.realisasi_list) {
+          list.push({ ...item, _isPrimaryRup: item._isPrimaryRup !== false && isPrim });
+        }
+      } else {
+        list.push({
+          kode_paket: c.kode_paket, nama_penyedia: c.nama_penyedia,
+          nilai_kontrak: c.nilai_kontrak, status_realisasi: c.status_realisasi,
+          sumber_transaksi: c.sumber_transaksi ?? null, metode_pengadaan: c.metode_pengadaan ?? null,
+          periode: c.periode ?? null, kode_satker: c.kode_satker, nama_satker: c.nama_satker,
+          _isPrimaryRup: isPrim,
+        });
+      }
     }
     const c0 = claims[0];
     const allSelesaiManual = st.every(s => s === "Selesai") && claims.every(c => c.is_manual_pagu);
@@ -259,14 +269,15 @@ export class SandinganService {
       nama_paket_realisasi: c0.nama_paket_realisasi, metode_pengadaan: c0.metode_pengadaan,
       jenis_pengadaan: c0.jenis_pengadaan, sumber_transaksi: c0.sumber_transaksi,
       nama_penyedia: [...new Set(claims.map(c => c.nama_penyedia).filter(Boolean))].join(", "),
-      pagu: allSelesaiManual ? claims.reduce((s, c) => s + (c._isPrimaryRup ? Number(c.pagu) : 0), 0) : Number(rup.pagu),
-      nilai_kontrak: claims.reduce((s, c) => s + (c._isPrimaryRup ? Number(c.nilai_kontrak) : 0), 0),
+      pagu: allSelesaiManual ? claims.reduce((s, c) => s + (c._isPrimaryRup !== false ? Number(c.pagu) : 0), 0) : Number(rup.pagu),
+      nilai_kontrak: claims.reduce((s, c) => s + (c._isPrimaryRup !== false ? Number(c.nilai_kontrak) : 0), 0),
       status_realisasi: st.every(s => s === "Selesai") ? "Selesai" : st.every(s => s === "Sedang Berjalan") ? "Sedang Berjalan" : "Campuran",
       excluded_dari_efisiensi: claims.every(c => c.excluded_dari_efisiensi),
       is_manual_pagu: allSelesaiManual,
       realisasi_list: list, periode: c0.periode ?? null,
       status_dipertahankan: claims.map(c => c.status_dipertahankan).filter(Boolean)[0] ?? null,
-      _isPrimaryRup: true, _rupGroupSize: Math.max(...claims.map(c => c._rupGroupSize)),
+      _isPrimaryRup: claims.some(c => c._isPrimaryRup !== false),
+      _rupGroupSize: Math.max(...claims.map(c => c._rupGroupSize)),
     };
   }
 
@@ -349,14 +360,14 @@ export class SandinganService {
       nama_penyedia: m ? ((m.nama_penyedia ?? "") || "") : null,
       sumber_transaksi: m ? ((m.sumber_transaksi ?? "") || "") : null,
       nilai_kontrak: m ? (primary ? Number(m.nilai_kontrak) : 0) : 0,
-      pagu_efisiensi: m ? Number(m.pagu ?? 0) : Number(rup.pagu),
+      pagu_efisiensi: (m && !m.is_unmatched && Number(m.pagu ?? 0) > 0) ? Number(m.pagu) : Number(rup.pagu),
       is_primary_gabungan: primary && size > 1,
       status_realisasi: m ? ((m.status_realisasi ?? "") || "Sedang Berjalan") : null,
       status_dipertahankan: m?.status_dipertahankan ?? null,
       is_gabungan_kode_rup: m != null && size > 1,
       is_realisasi_gabungan: m != null && (m.realisasi_list?.length ?? 0) > 1,
       is_manual_rup: false,
-      is_manual_pagu: m ? !!m.is_manual_pagu : false,
+      is_manual_pagu: m ? (!m.is_unmatched && !!m.is_manual_pagu) : false,
       is_manual_status: false,
       is_tidak_dilaksanakan: false,
       is_merged_alias: hasAlias,
@@ -367,7 +378,9 @@ export class SandinganService {
       override_type: null, keterangan_override: null, is_unmatched: false,
       realisasi_list: m?.realisasi_list ?? null,
       excluded_dari_efisiensi: m ? !!m.excluded_dari_efisiensi : false,
-      jumlah_transaksi: !m ? 0 : (!primary ? 0 : (m.realisasi_list ? m.realisasi_list.length : 1)),
+      jumlah_transaksi: !m ? 0 : (Array.isArray(m.realisasi_list)
+        ? m.realisasi_list.filter((x: any) => x._isPrimaryRup !== false).length
+        : (primary ? 1 : 0)),
     };
   }
 

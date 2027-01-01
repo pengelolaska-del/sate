@@ -218,6 +218,46 @@ export class RekapService {
     const paguSel    = selesaiEfi.reduce((s: number, r: any) => s + basisPaguEfi(r), 0);
     const kontrakSel = sum(selesaiEfi, "nilai_kontrak");
 
+    // ── Ringkasan Realisasi Aktual (sinkron Menu Realisasi & Sandingan RUP) ──
+    const realStats = {
+      selesai_transaksi: 0,
+      selesai_nilai: 0,
+      berjalan_transaksi: 0,
+      berjalan_nilai: 0,
+      aktif_transaksi: 0,
+      aktif_nilai: 0,
+      dipisah_transaksi: 0,
+      dipisah_nilai: 0,
+      total_transaksi: 0,
+      total_nilai_kontrak: 0,
+    };
+    for (const r of built.rows) {
+      if (!r.ada_realisasi) continue;
+      if (Array.isArray(r.realisasi_list) && r.realisasi_list.length > 0) {
+        for (const x of r.realisasi_list) {
+          if (x._isPrimaryRup === false) continue;
+          const v = Number(x.nilai_kontrak ?? 0);
+          const isSel = x.status_realisasi === "Selesai";
+          if (isSel) { realStats.selesai_transaksi++; realStats.selesai_nilai += v; }
+          else { realStats.berjalan_transaksi++; realStats.berjalan_nilai += v; }
+          if (r.is_gabungan_dipisah) { realStats.dipisah_transaksi++; realStats.dipisah_nilai += v; }
+          else { realStats.aktif_transaksi++; realStats.aktif_nilai += v; }
+          realStats.total_transaksi++;
+          realStats.total_nilai_kontrak += v;
+        }
+      } else {
+        const tx = Math.round(Number(r.jumlah_transaksi ?? 0));
+        if (tx <= 0) continue;
+        const v = Number(r.nilai_kontrak ?? 0);
+        if (r.status_realisasi === "Selesai") { realStats.selesai_transaksi += tx; realStats.selesai_nilai += v; }
+        else { realStats.berjalan_transaksi += tx; realStats.berjalan_nilai += v; }
+        if (r.is_gabungan_dipisah) { realStats.dipisah_transaksi += tx; realStats.dipisah_nilai += v; }
+        else { realStats.aktif_transaksi += tx; realStats.aktif_nilai += v; }
+        realStats.total_transaksi += tx;
+        realStats.total_nilai_kontrak += v;
+      }
+    }
+
     return Api.ok({
       // ── Summary sinkron Sandingan RUP ──────────────────────────
       total_paket_rup: paketRup.length,
@@ -233,6 +273,7 @@ export class RekapService {
       kontrak_selesai: kontrakSel,
       efisiensi_selesai: paguSel - kontrakSel,
       persen_efisiensi_selesai: pct(paguSel, kontrakSel),
+      rekap_realisasi: realStats,
       // ── Tabel-tabel Rekap ─────────────────────────────────────
       total_paket: rows.length,
       total_manual: manual.length, total_nilai_manual: sum(manual, "pagu"),

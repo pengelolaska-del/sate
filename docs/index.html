@@ -1735,20 +1735,39 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
 
     <!-- a & b.0) Data RUP murni berdampingan (sinkron menu Rencana RUP) -->
     <div class="group-title">Jumlah Total Pengadaan Barang/Jasa Sesuai RUP</div>
-    <div class="grid-2-resp">
-      <div class="tbl-wrap">
-        <div class="tbl-topbar">
-          <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Cara Pengadaan</span>
-          <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+    <div class="grid-2-resp" style="align-items:start">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="tbl-wrap">
+          <div class="tbl-topbar">
+            <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Cara Pengadaan</span>
+            <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt rk-dt">
+              <thead><tr><th style="width:42px">No</th><th>Cara Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th></tr></thead>
+              <tbody id="rk-cara-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
+            </table>
+          </div>
+          <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
+            Dihitung langsung dari data <b>Rencana (RUP)</b> (hanya paket RUP, tidak termasuk realisasi belum match).
+          </div>
         </div>
-        <div class="tbl-scroll">
-          <table class="dt rk-dt">
-            <thead><tr><th style="width:42px">No</th><th>Cara Pengadaan</th><th class="text-right">Jumlah Paket</th><th class="text-right">Nilai (Rp)</th></tr></thead>
-            <tbody id="rk-cara-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
-          </table>
-        </div>
-        <div style="padding:8px 14px;font-size:11px;color:#94A3B8;border-top:1px solid #F1F5F9">
-          Dihitung langsung dari data <b>Rencana (RUP)</b> (hanya paket RUP, tidak termasuk realisasi belum match).
+
+        <!-- Ringkasan Realisasi Aktual — tepat di bawah tabel Rincian per Cara Pengadaan -->
+        <div class="tbl-wrap">
+          <div class="tbl-topbar">
+            <span class="tbl-topbar-info" style="font-weight:700;color:#065F46">Realisasi Aktual</span>
+            <span class="rk-source-pill" style="background:#DCFCE7;color:#15803D">Sesuai Menu Realisasi &amp; Sandingan</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt rk-dt">
+              <thead><tr><th style="width:42px">No</th><th>Status Realisasi</th><th class="text-right">Jumlah Transaksi</th><th class="text-right">Nilai Kontrak (Rp)</th></tr></thead>
+              <tbody id="rk-realisasi-tbody"><tr><td colspan="4"><div class="empty-state"><div class="spin"></div></div></td></tr></tbody>
+            </table>
+          </div>
+          <div id="rk-realisasi-foot" style="padding:8px 14px;font-size:11px;color:#64748B;border-top:1px solid #F1F5F9">
+            Sinkron dengan total transaksi &amp; nilai kontrak pada menu <b>Data Realisasi</b> dan <b>Sandingan RUP</b>.
+          </div>
         </div>
       </div>
 
@@ -2127,9 +2146,9 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
         <div class="scard-sub">Dari data RUP terfilter</div>
       </div>
       <div class="scard green">
-        <div class="scard-label">Total Nilai Kontrak</div>
+        <div class="scard-label">Total Nilai Kontrak (Match RUP)</div>
         <div class="scard-value" id="sand-kpi-kontrak-rp">—</div>
-        <div class="scard-sub">Paket yang sudah terealisasi</div>
+        <div class="scard-sub">Paket RUP yang terealisasi (sudah match)</div>
       </div>
       <div class="scard yellow">
         <div class="scard-label">Efisiensi (Selesai)</div>
@@ -8930,6 +8949,7 @@ async function loadRekap() {
   const tahun = v('g-tahun');
   const bulan = v('g-bulan');
   const cariCaraTbody   = document.getElementById('rk-cara-tbody');
+  const cariRealTbody   = document.getElementById('rk-realisasi-tbody');
   const cariJenisRupTbody = document.getElementById('rk-jenis-rup-tbody');
   const cariJenisTbody  = document.getElementById('rk-jenis-tbody');
   const cariMetodeTbody = document.getElementById('rk-metode-tbody');
@@ -9012,6 +9032,45 @@ async function loadRekap() {
         <td class="text-right mono"><a href="#rup" class="rk-link" onclick="filterRupFromRekap({});return false" title="Lihat semua di menu Rencana (RUP)">${fmt(cara.reduce((s,r)=>s+Number(r.jumlah_paket||0),0))}</a></td>
         <td class="text-right mono">${IDRf(cara.reduce((s,r)=>s+Number(r.nilai||0),0))}</td>
       </tr>` : `<tr><td colspan="4"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
+
+    // ── a.1) Tabel Realisasi Aktual tepat di bawah Cara Pengadaan (100% sinkron Realisasi & Sandingan RUP) ──
+    if (cariRealTbody) {
+      const rr = d.rekap_realisasi || {};
+      const selTx = Number(rr.selesai_transaksi || 0);
+      const selVal = Number(rr.selesai_nilai || 0);
+      const jlnTx = Number(rr.berjalan_transaksi || 0);
+      const jlnVal = Number(rr.berjalan_nilai || 0);
+      const totTx = Number(rr.total_transaksi ?? (selTx + jlnTx));
+      const totVal = Number(rr.total_nilai_kontrak ?? (selVal + jlnVal));
+      if (totTx > 0 || totVal > 0) {
+        cariRealTbody.innerHTML = `
+          <tr>
+            <td class="mono" style="color:#94A3B8">1</td>
+            <td><a href="#realisasi" class="rk-link" onclick="loadSection('realisasi');return false" title="Buka menu Data Realisasi">${sbadge('Selesai')}</a></td>
+            <td class="text-right mono" style="font-weight:700">${fmt(selTx)}</td>
+            <td class="text-right mono" style="font-weight:700;color:#15803D">${IDRf(selVal)}</td>
+          </tr>
+          <tr>
+            <td class="mono" style="color:#94A3B8">2</td>
+            <td><a href="#realisasi" class="rk-link" onclick="loadSection('realisasi');return false" title="Buka menu Data Realisasi">${sbadge('Sedang Berjalan')}</a></td>
+            <td class="text-right mono" style="font-weight:700">${fmt(jlnTx)}</td>
+            <td class="text-right mono" style="font-weight:700;color:#B45309">${IDRf(jlnVal)}</td>
+          </tr>
+          <tr class="rk-total-row">
+            <td colspan="2">Total Realisasi</td>
+            <td class="text-right mono"><a href="#realisasi" class="rk-link" onclick="loadSection('realisasi');return false" title="Buka menu Data Realisasi">${fmt(totTx)}</a></td>
+            <td class="text-right mono" style="color:#065F46">${IDRf(totVal)}</td>
+          </tr>`;
+        const rkRealFoot = document.getElementById('rk-realisasi-foot');
+        if (rkRealFoot) {
+          rkRealFoot.innerHTML = (rr.dipisah_transaksi || 0) > 0
+            ? `Mencakup <b>${fmt(rr.aktif_transaksi)}</b> transaksi aktif (${IDRf(rr.aktif_nilai)}) + <b>${fmt(rr.dipisah_transaksi)}</b> di <b>Paket Gabungan</b> (${IDRf(rr.dipisah_nilai)}) — total identik dengan menu <b>Realisasi</b> &amp; <b>Sandingan RUP</b>.`
+            : `Total <b>${fmt(totTx)} transaksi</b> (${IDRf(totVal)}) — sinkron dengan menu <b>Data Realisasi</b> dan kartu Realisasi Aktual di <b>Sandingan RUP</b>.`;
+        }
+      } else {
+        cariRealTbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><p>Belum ada data realisasi.</p></div></td></tr>`;
+      }
+    }
 
     // ── b.0) Tabel Jenis Pengadaan (sinkron menu Rencana RUP + link ke #rup) ──
     const jenisRup = (resRup && resRup.status === 'success' && Array.isArray(resRup.data?.jenis_summary))

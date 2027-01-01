@@ -121,28 +121,29 @@ export class EfisiensiRowsService {
 
       const realRows = lite
         ? (seenArr.length === 0
-            ? await this.sql`SELECT kode_paket, nama_penyedia, metode_pengadaan,
+            ? await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_penyedia, metode_pengadaan,
                 jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
-            : await this.sql`SELECT kode_paket, nama_penyedia, metode_pengadaan,
+            : await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_penyedia, metode_pengadaan,
                 jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records
                 WHERE periode = ${pr}
                   AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
                 ORDER BY id`)
         : (seenArr.length === 0
-            ? await this.sql`SELECT kode_paket, nama_paket, nama_penyedia, metode_pengadaan,
+            ? await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_paket, nama_penyedia, metode_pengadaan,
                 jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records WHERE periode = ${pr} ORDER BY id`
-            : await this.sql`SELECT kode_paket, nama_paket, nama_penyedia, metode_pengadaan,
+            : await this.sql`SELECT kode_paket, kode_rup, kode_satker, nama_satker, nilai_kontrak, nama_paket, nama_penyedia, metode_pengadaan,
                 jenis_pengadaan, sumber_transaksi, status_paket, status_paket_asli
                 FROM realisasi_records
                 WHERE periode = ${pr}
                   AND TRIM(kode_paket) = ANY(${[...new Set(matching.map((m: any) => String(m.kode_paket ?? "").trim()).filter(Boolean))]})
                 ORDER BY id`);
-      const realMap: Record<string, any> = {};
+      const realPoolByKp: Record<string, { row: any; used: boolean }[]> = {};
       for (const r of realRows) {
-        if (r.kode_paket) realMap[String(r.kode_paket).trim()] = r;
+        const kp = String(r.kode_paket ?? "").trim();
+        if (kp) (realPoolByKp[kp] ??= []).push({ row: r, used: false });
         if (!skipEnums) {
           if (r.sumber_transaksi) enumSumberTr[r.sumber_transaksi] = true;
           if (r.metode_pengadaan) enumMetode[r.metode_pengadaan] = true;
@@ -150,14 +151,35 @@ export class EfisiensiRowsService {
         }
       }
 
-      for (const r of matching) {
+      const consumeReal = (kp: string, kodeRup: any, nilaiKontrak: any): { found: boolean; exhausted: boolean; row: any } => {
+        const pool = realPoolByKp[kp];
+        if (!pool || pool.length === 0) return { found: false, exhausted: false, row: {} };
+        const krStr = String(kodeRup ?? "").trim();
+        const nkNum = Math.round(Number(nilaiKontrak ?? 0));
+        let pick = pool.find(e => !e.used && String(e.row.kode_rup ?? "").trim() === krStr && Math.round(Number(e.row.nilai_kontrak ?? 0)) === nkNum)
+          ?? pool.find(e => !e.used && Math.round(Number(e.row.nilai_kontrak ?? 0)) === nkNum)
+          ?? pool.find(e => !e.used);
+        if (!pick) return { found: false, exhausted: true, row: {} };
+        pick.used = true;
+        return { found: true, exhausted: false, row: pick.row };
+      };
+
+      const matchingOrdered = [
+        ...matching.filter((m: any) => m.status_matching === "MATCHED"),
+        ...matching.filter((m: any) => m.status_matching === "UNMATCHED"),
+      ];
+
+      const seenThisPeriod: Record<string, boolean> = {};
+      for (const r of matchingOrdered) {
         if (!r.kode_paket || !["MATCHED", "UNMATCHED"].includes(r.status_matching)) continue;
         const kp = String(r.kode_paket).trim();
         if (!skipEnums) enumSatker[r.kode_satker] ??= { k: r.kode_satker, n: r.nama_satker };
 
         if (seenGlobal[kp]) continue;
-        seenGlobal[kp] = true;
-        const real = realMap[kp] ?? {};
+        const picked = consumeReal(kp, r.kode_rup, r.nilai_kontrak);
+        if (picked.exhausted) continue; // cegah baris duplikat di matching_results terhitung ganda
+        seenThisPeriod[kp] = true;
+        const real = picked.row;
         const metode = String(real.metode_pengadaan ?? "");
 
         if (r.status_matching === "MATCHED") {
@@ -202,6 +224,36 @@ export class EfisiensiRowsService {
           realisasi_list: null,
         });
       }
+
+      // Tangkap transaksi realisasi yang terlewat oleh run_matching akibat tabrakan kode_paket lintas kanal
+      for (const [kp, entries] of Object.entries(realPoolByKp)) {
+        if (seenGlobal[kp]) continue;
+        for (const entry of entries) {
+          if (entry.used) continue;
+          const real = entry.row;
+          const metode = String(real.metode_pengadaan ?? "");
+          const hasManual = kp in manualPagu;
+          if (!skipEnums && real.kode_satker) enumSatker[real.kode_satker] ??= { k: real.kode_satker, n: real.nama_satker };
+          rows.push({
+            kode_rup: real.kode_rup || null, kode_paket: kp, periode: pr,
+            kode_satker: real.kode_satker, nama_satker: real.nama_satker,
+            nama_paket_rup: null,
+            nama_paket_realisasi: lite ? "" : (real.nama_paket ?? ""),
+            nama_penyedia: real.nama_penyedia ?? "", metode_pengadaan: metode,
+            jenis_pengadaan: real.jenis_pengadaan ?? "", sumber_transaksi: real.sumber_transaksi ?? "",
+            pagu: hasManual ? manualPagu[kp] : 0,
+            nilai_kontrak: Number(real.nilai_kontrak ?? 0),
+            status_realisasi: statusFinal(kp, real.status_paket ?? null),
+            status_dipertahankan: flagDipertahankan(kp, real),
+            excluded_dari_efisiensi: hasManual ? excludeSet.has(metode) : true,
+            is_unmatched: true, is_manual_pagu: hasManual,
+            realisasi_list: null,
+          });
+          seenThisPeriod[kp] = true;
+        }
+      }
+
+      for (const kp of Object.keys(seenThisPeriod)) seenGlobal[kp] = true;
       if (!periode && iterPeriodes.length > 1) seenArr = Object.keys(seenGlobal);
     }
 
