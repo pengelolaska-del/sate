@@ -194,7 +194,7 @@ export class ReportCache {
   private async makeKey(action: string, payload: Record<string, any>): Promise<string> {
     const clean = canonicalize({ ...payload, action });
     const hex = await sha256Hex(JSON.stringify(clean));
-    return `${action}:v3:${hex.slice(0, 32)}`;
+    return `${action}:v4:${hex.slice(0, 32)}`;
   }
 
   async get(action: string, payload: Record<string, any>): Promise<{ hit: boolean; version: number; value?: any }> {

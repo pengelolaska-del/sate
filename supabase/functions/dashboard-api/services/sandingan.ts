@@ -6,7 +6,7 @@ import { sumberTransaksiMatch, sumberTransaksiRowMatches, sumberTransaksiGroupLa
 import { PeriodeService } from "./periode.ts";
 import { EfisiensiRowsService } from "./efisiensi_rows.ts";
 
-const STATUS_ORDER: Record<string, number> = { Selesai: 0, "Sedang Berjalan": 1, Dibatalkan: 3 };
+const STATUS_ORDER: Record<string, number> = { Selesai: 0, "Sedang Berjalan": 1, "Belum Berproses": 2, "Tidak Dilaksanakan": 3, Dibatalkan: 4 };
 
 export class SandinganService {
   private efisiensi: EfisiensiRowsService;
@@ -63,7 +63,7 @@ export class SandinganService {
 
     if (p.status_paket) {
       rows = rows.filter((r: any) => {
-        if (p.status_paket === "Belum Berproses") return !r.ada_realisasi && r.status_realisasi !== "Dibatalkan";
+        if (p.status_paket === "Belum Berproses") return !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi);
         if (p.status_paket === "Sedang Berjalan") return ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi);
         return r.status_realisasi === p.status_paket;
       });
@@ -76,11 +76,14 @@ export class SandinganService {
     const totalGabungan = rows.filter((r: any) => r.is_realisasi_gabungan).length;
 
     this.sortRows(rows, p.sort_by ?? null, (p.sort_dir ?? "desc") === "asc" ? 1 : -1);
+    const baseSummary = this.summarize(rows, totalGabungan);
     const summary = {
-      ...this.summarize(rows, totalGabungan),
+      ...baseSummary,
       total_dipisah: totalDipisah,
       transaksi_dipisah: transaksiDipisah,
       kontrak_dipisah: kontrakDipisah,
+      realisasi_total_transaksi: Number(baseSummary.transaksi_total ?? 0) + transaksiDipisah,
+      realisasi_total_kontrak: Number(baseSummary.total_kontrak_semua ?? baseSummary.total_kontrak ?? 0) + kontrakDipisah,
       total_dipisah_global: totalDipisahGlobal,
       total_gabungan_all: totalGabunganAll,
       total_gabungan_all_global: totalGabunganAllGlobal,
@@ -171,7 +174,8 @@ export class SandinganService {
       }
       const ovRaw = overrides[kr] ?? null;
       const isGabMoved = !!ovRaw && ovRaw.override_type === "Gabungan";
-      const ov = (!match && ovRaw && ovRaw.override_type !== "Gabungan") ? ovRaw : null;
+      const isSpecialOverride = !!ovRaw && ["Tidak Dilaksanakan", "Catatan"].includes(ovRaw.override_type);
+      const ov = (ovRaw && ovRaw.override_type !== "Gabungan" && (!match || isSpecialOverride)) ? ovRaw : null;
       const aliasHist = match ? (aliasesByBaru[kr] ?? null) : null;
       let row = this.makeRow(kr, rp, match, manualPaguSet, aliasHist);
       if (ov) row = this.applyOverride(row, ov);
@@ -354,6 +358,7 @@ export class SandinganService {
       is_manual_rup: false,
       is_manual_pagu: m ? !!m.is_manual_pagu : false,
       is_manual_status: false,
+      is_tidak_dilaksanakan: false,
       is_merged_alias: hasAlias,
       alias_history: hasAlias ? aliasHist : null,
       is_gabungan_manual_moved: false,
@@ -372,6 +377,9 @@ export class SandinganService {
     row.keterangan_override = String(ov.keterangan ?? "");
     if (ov.override_type === "Dibatalkan") {
       row.status_realisasi = "Dibatalkan";
+    } else if (ov.override_type === "Tidak Dilaksanakan") {
+      row.status_realisasi = "Tidak Dilaksanakan";
+      row.is_tidak_dilaksanakan = true;
     } else if (ov.override_type === "Manual") {
       const kp = String(ov.kode_paket_manual ?? "");
       row.ada_realisasi = true;
@@ -436,14 +444,16 @@ export class SandinganService {
     for (const r of rows) if (r.is_split_kontrak) (splitByRup[r.kode_rup] ??= []).push(r);
     const paketRup = rows.filter(r => !r.is_unmatched && !r.is_split_kontrak);
 
-    const cnt: Record<string, number> = { Selesai: 0, "Sedang Berjalan": 0, Dibatalkan: 0, Belum: 0 };
+    const cnt: Record<string, number> = { Selesai: 0, "Sedang Berjalan": 0, Dibatalkan: 0, "Tidak Dilaksanakan": 0, Belum: 0 };
     for (const r of paketRup) {
       let s: string;
-      if (r.ada_realisasi) { s = r.status_realisasi === "Campuran" ? "Sedang Berjalan" : r.status_realisasi; }
+      if (r.status_realisasi === "Tidak Dilaksanakan") { s = "Tidak Dilaksanakan"; }
+      else if (r.status_realisasi === "Dibatalkan") { s = "Dibatalkan"; }
+      else if (r.ada_realisasi) { s = r.status_realisasi === "Campuran" ? "Sedang Berjalan" : r.status_realisasi; }
       else if (splitByRup[r.kode_rup]) {
         const ss = splitByRup[r.kode_rup].map((x: any) => x.status_realisasi);
         s = ss.every((x: string) => x === "Selesai") ? "Selesai" : "Sedang Berjalan";
-      } else { s = r.status_realisasi === "Dibatalkan" ? "Dibatalkan" : "Belum"; }
+      } else { s = "Belum"; }
       cnt[s] = (cnt[s] ?? 0) + 1;
     }
     const orphanSelesai = orphan.filter(r => r.status_realisasi === "Selesai").length;
@@ -454,9 +464,11 @@ export class SandinganService {
       total_paket_rup: paketRup.length, total_paket_semua: paketRup.length + orphan.length,
       selesai: cnt.Selesai + orphanSelesai, sedang_berjalan: cnt["Sedang Berjalan"] + orphanJalan,
       belum_berproses: cnt.Belum, dibatalkan: cnt.Dibatalkan,
+      tidak_dilaksanakan: cnt["Tidak Dilaksanakan"],
       selesai_belum_match: orphanSelesai, berjalan_belum_match: orphanJalan, jumlah_unmatched: orphan.length,
       total_pagu: sum(paketRup, "pagu"),
       total_kontrak: sum(matched.filter(r => !r.is_unmatched), "nilai_kontrak"),
+      total_kontrak_semua: sum(matched, "nilai_kontrak"),
       pagu_selesai: paguSel, kontrak_selesai: kontrakSel,
       total_efisiensi_selesai: paguSel - kontrakSel, persen_efisiensi_selesai: pct(paguSel, kontrakSel),
       pagu_berjalan: paguJln, kontrak_berjalan: kontrakJln,

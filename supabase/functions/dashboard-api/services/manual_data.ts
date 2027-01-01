@@ -55,8 +55,8 @@ export class ManualDataService {
     const keterangan = String(p.keterangan ?? "").trim() || null;
 
     if (!kode_rup) throw new ApiException("kode_rup wajib diisi.");
-    if (!["Dibatalkan", "Manual"].includes(override_type)) {
-      throw new ApiException("override_type harus 'Dibatalkan' atau 'Manual'.");
+    if (!["Dibatalkan", "Tidak Dilaksanakan", "Catatan", "Manual"].includes(override_type)) {
+      throw new ApiException("override_type harus 'Dibatalkan', 'Tidak Dilaksanakan', 'Catatan', atau 'Manual'.");
     }
 
     const kode_paket_manual = String(p.kode_paket_manual ?? "").trim() || null;

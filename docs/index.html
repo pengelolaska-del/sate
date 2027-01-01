@@ -732,6 +732,7 @@ thead .col-sep-h{
 #sec-sandingan tbody tr.row-berjalan  {background:linear-gradient(90deg,rgba(245,158,11,.10),rgba(245,158,11,0) 55%)}
 #sec-sandingan tbody tr.row-belum     {background:#fff}
 #sec-sandingan tbody tr.row-dibatalkan{background:linear-gradient(90deg,rgba(239,68,68,.09),rgba(239,68,68,0) 55%)}
+#sec-sandingan tbody tr.row-tidak-dilaksanakan{background:linear-gradient(90deg,rgba(190,18,60,.08),rgba(190,18,60,0) 55%)}
 
 #sec-sandingan .col-sep{background:linear-gradient(180deg,#2563EB,#7C3AED)!important}
 
@@ -740,6 +741,9 @@ thead .col-sep-h{
 #sec-sandingan .sand-berjalan  {background:#FFF6DD;color:#9A6200;border-color:#F6DE9C}
 #sec-sandingan .sand-belum     {background:#F1F4F9;color:#5B6B80;border-color:#E1E7F0}
 #sec-sandingan .sand-dibatalkan{background:#FDECEC;color:#B42323;border-color:#F6C6C6}
+#sec-sandingan .sand-tidak     {background:#FFF1F2;color:#9F1239;border-color:#FECDD3}
+.sand-ket-box{margin-top:4px;padding:4px 7px;border-radius:6px;font-size:10px;line-height:1.35;color:#334155;background:#F8FAFC;border:1px solid #E2E8F0;border-left:3px solid #9333EA;max-width:230px;white-space:normal}
+.sand-ket-box.tidak{background:#FFF1F2;border-color:#FECDD3;border-left-color:#BE123C;color:#881337}
 #sec-sandingan .badge{border-radius:8px;padding:3px 8px}
 
 #sec-sandingan .tbl-pagination{background:#fff;border-top:1px solid var(--sd-line);padding:12px 18px}
@@ -1966,6 +1970,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <option value="Selesai">✅ Selesai</option>
               <option value="Sedang Berjalan">🔄 Sedang Berjalan</option>
               <option value="Belum Berproses">⏳ Belum Berproses / Belum Terealisasi</option>
+              <option value="Tidak Dilaksanakan">🚫 Tidak Dilaksanakan</option>
               <option value="Dibatalkan">❌ Dibatalkan</option>
             </select>
           </div>
@@ -2029,6 +2034,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#CA8A04"></span>Sedang Berjalan</span>
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#CBD5E1"></span>Belum Dilaksanakan</span>
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#DC2626"></span>Dibatalkan</span>
+      <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#9F1239"></span>Tidak Dilaksanakan</span>
       <span class="sand-legend-item"><span class="sand-legend-dot" style="background:#0D9488"></span>Digabung (Alias RUP)</span>
       <span class="sand-legend-item" style="border-left:1px solid #E2E8F0;padding-left:10px;margin-left:2px">
         <span style="display:inline-block;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;background:#FEF3C7;color:#B45309">⏳ HPS OPD</span>
@@ -2056,7 +2062,27 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       </div>
     </div>
 
-    <!-- KPI Summary -->
+    <!-- KPI Utama Realisasi (mengacu pada menu Realisasi) -->
+    <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#475569;text-transform:uppercase;margin:8px 0 6px">
+      Realisasi Aktual (Sesuai Menu Realisasi)
+    </div>
+    <div class="kpi-grid-2" id="sand-real-kpi" style="margin-bottom:14px">
+      <div class="scard" style="border-top:3px solid #2563EB">
+        <div class="scard-label">Jumlah Transaksi Realisasi</div>
+        <div class="scard-value" id="sand-real-kpi-tx">—</div>
+        <div class="scard-sub" id="sand-real-kpi-tx-sub">Sesuai menu Data Realisasi</div>
+      </div>
+      <div class="scard green" style="border-top:3px solid #16A34A">
+        <div class="scard-label">Total Nilai Kontrak Realisasi</div>
+        <div class="scard-value" id="sand-real-kpi-kontrak">—</div>
+        <div class="scard-sub" id="sand-real-kpi-kontrak-sub">Sesuai filter aktif pada periode terpilih</div>
+      </div>
+    </div>
+
+    <!-- Rincian KPI Sandingan RUP -->
+    <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#475569;text-transform:uppercase;margin:4px 0 6px">
+      Rincian Sandingan RUP (Paket RUP, Status &amp; Efisiensi)
+    </div>
     <div class="sand-summary" id="sand-summary">
       <div class="sand-scard all">
         <div class="sand-scard-lbl">Total Paket RUP</div>
@@ -2089,6 +2115,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
         <div class="sand-scard-lbl">❌ Dibatalkan</div>
         <div class="sand-scard-val" id="sand-kpi-batal">—</div>
         <div class="sand-scard-pct" id="sand-kpi-batal-pct">—</div>
+        <div id="sand-kpi-batal-td" style="display:none;font-size:10px;color:#9F1239;font-weight:600;margin-top:2px">🚫 Tidak dilaksanakan: <span id="sand-kpi-td-n">0</span></div>
       </div>
     </div>
 
@@ -3127,13 +3154,19 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
 
         <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:6px">Jenis Perubahan *</label>
         <div style="display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap">
-          <label style="flex:1;min-width:120px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-dibatalkan">
+          <label style="flex:1;min-width:130px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-tidak">
+            <input type="radio" name="so-type" value="Tidak Dilaksanakan" onchange="soSwitchType()"> 🚫 Tidak Dilaksanakan
+          </label>
+          <label style="flex:1;min-width:115px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-dibatalkan">
             <input type="radio" name="so-type" value="Dibatalkan" onchange="soSwitchType()"> ❌ Dibatalkan
           </label>
-          <label style="flex:1;min-width:140px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-hubungkan">
+          <label style="flex:1;min-width:125px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-catatan">
+            <input type="radio" name="so-type" value="Catatan" onchange="soSwitchType()"> 📝 Catatan / Ket.
+          </label>
+          <label style="flex:1;min-width:135px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-hubungkan">
             <input type="radio" name="so-type" value="Hubungkan" onchange="soSwitchType()"> 🔗 Hubungkan Realisasi
           </label>
-          <label style="flex:1;min-width:120px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-manual">
+          <label style="flex:1;min-width:115px;border:1.5px solid #CBD5E1;border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#475569" id="so-tab-manual">
             <input type="radio" name="so-type" value="Manual" onchange="soSwitchType()"> 🖊️ Input Manual
           </label>
         </div>
@@ -5932,8 +5965,11 @@ function openStatusOverrideModal(row, context) {
   if (document.getElementById('so-hub-q')) document.getElementById('so-hub-q').value = '';
   soHubClear();
 
-  const type = row.is_manual_status ? row.override_type : 'Dibatalkan';
-  document.querySelector(`input[name="so-type"][value="${type}"]`).checked = true;
+  const defaultType = row.ada_realisasi ? 'Catatan' : 'Tidak Dilaksanakan';
+  const type = row.is_manual_status && row.override_type ? row.override_type : defaultType;
+  const radio = document.querySelector(`input[name="so-type"][value="${type}"]`)
+    || document.querySelector('input[name="so-type"][value="Tidak Dilaksanakan"]');
+  if (radio) radio.checked = true;
   soSwitchType();
 
   document.getElementById('btn-remove-override').style.display = row.is_manual_status ? 'block' : 'none';
@@ -5946,13 +5982,21 @@ function closeStatusOverrideModal() {
 
 // Toggle tampilan field "Hubungkan Realisasi" / "Input Manual" + highlight tab aktif
 function soSwitchType() {
-  const type = document.querySelector('input[name="so-type"]:checked')?.value || 'Dibatalkan';
+  const type = document.querySelector('input[name="so-type"]:checked')?.value || 'Tidak Dilaksanakan';
   const hubEl = document.getElementById('so-fields-hubungkan');
   if (hubEl) hubEl.style.display = type === 'Hubungkan' ? 'block' : 'none';
   document.getElementById('so-fields-manual').style.display = type === 'Manual' ? 'block' : 'none';
-  document.getElementById('so-tab-dibatalkan').classList.toggle('so-tab-active', type === 'Dibatalkan');
+  document.getElementById('so-tab-tidak')?.classList.toggle('so-tab-active', type === 'Tidak Dilaksanakan');
+  document.getElementById('so-tab-dibatalkan')?.classList.toggle('so-tab-active', type === 'Dibatalkan');
+  document.getElementById('so-tab-catatan')?.classList.toggle('so-tab-active', type === 'Catatan');
   document.getElementById('so-tab-hubungkan')?.classList.toggle('so-tab-active', type === 'Hubungkan');
-  document.getElementById('so-tab-manual').classList.toggle('so-tab-active', type === 'Manual');
+  document.getElementById('so-tab-manual')?.classList.toggle('so-tab-active', type === 'Manual');
+  const ketOpt = document.getElementById('so-ket-optional');
+  if (ketOpt) {
+    ketOpt.textContent = ['Tidak Dilaksanakan', 'Dibatalkan', 'Catatan'].includes(type)
+      ? '(ditampilkan langsung di tabel & export CSV)'
+      : '(opsional)';
+  }
   if (type === 'Hubungkan') runSoHubSearch();
 }
 
@@ -7454,6 +7498,11 @@ function sandMetrik(r) {
 }
 function sandKeteranganCSV(r, m) {
   const k = [];
+  if (r.is_manual_status && r.keterangan_override) {
+    k.push(`[${r.override_type || 'Catatan'}] ${r.keterangan_override}`);
+  } else if (r.status_realisasi === 'Tidak Dilaksanakan') {
+    k.push('Tidak Dilaksanakan');
+  }
   if (m.members.length) k.push('Gabungan ' + (m.members.length + 1) + ' paket RUP: ' +
     [r.kode_rup, ...m.members.map(x => x.kode_rup)].join(' + '));
   if (r.is_realisasi_gabungan && r.realisasi_list) k.push(r.realisasi_list.length + ' kontrak');
@@ -7653,10 +7702,11 @@ function sandSatkerColor(kodeSatker) {
 // ── Status helper ──────────────────────────────────────────
 function sandStatusClass(st) {
   if (!st) return 'row-belum';
-  if (st === 'Selesai')         return 'row-selesai';
-  if (st === 'Sedang Berjalan') return 'row-berjalan';
-  if (st === 'Dibatalkan')      return 'row-dibatalkan';
-  if (st === 'Campuran')        return 'row-berjalan'; // gabungan >1 kontrak, statusnya belum seragam
+  if (st === 'Selesai')             return 'row-selesai';
+  if (st === 'Sedang Berjalan')     return 'row-berjalan';
+  if (st === 'Tidak Dilaksanakan')  return 'row-tidak-dilaksanakan';
+  if (st === 'Dibatalkan')          return 'row-dibatalkan';
+  if (st === 'Campuran')            return 'row-berjalan'; // gabungan >1 kontrak, statusnya belum seragam
   return 'row-belum';
 }
 function sandAliasHistoryHtml(r) {
@@ -7715,12 +7765,13 @@ async function confirmUnmergeAlias(kode_rup, kode_rup_lama, kode_paket, periode)
 function sandStatusBadge(r) {
   const st = r.status_realisasi;
   let badge;
-  if (!st)                            badge = '<span class="sand-status sand-belum">⏳ Belum Terealisasi</span>';
-  else if (st === 'Selesai')          badge = '<span class="sand-status sand-selesai">✅ Selesai</span>';
-  else if (st === 'Sedang Berjalan')  badge = '<span class="sand-status sand-berjalan">🔄 Sedang Berjalan</span>';
-  else if (st === 'Dibatalkan')       badge = '<span class="sand-status sand-dibatalkan">❌ Dibatalkan</span>';
-  else if (st === 'Campuran')         badge = `<span class="sand-status sand-berjalan" title="Kontrak-kontrak dalam grup ini statusnya belum seragam — lihat rincian per kontrak di kolom Penyedia">🔀 Campuran</span>`;
-  else                                badge = `<span class="sand-status sand-belum">⏳ ${st||'Belum Berproses'}</span>`;
+  if (!st)                             badge = '<span class="sand-status sand-belum">⏳ Belum Terealisasi</span>';
+  else if (st === 'Selesai')           badge = '<span class="sand-status sand-selesai">✅ Selesai</span>';
+  else if (st === 'Sedang Berjalan')   badge = '<span class="sand-status sand-berjalan">🔄 Sedang Berjalan</span>';
+  else if (st === 'Tidak Dilaksanakan')badge = '<span class="sand-status sand-tidak">🚫 Tidak Dilaksanakan</span>';
+  else if (st === 'Dibatalkan')        badge = '<span class="sand-status sand-dibatalkan">❌ Dibatalkan</span>';
+  else if (st === 'Campuran')          badge = `<span class="sand-status sand-berjalan" title="Kontrak-kontrak dalam grup ini statusnya belum seragam — lihat rincian per kontrak di kolom Penyedia">🔀 Campuran</span>`;
+  else                                 badge = `<span class="sand-status sand-belum">⏳ ${st||'Belum Berproses'}</span>`;
 
   // Tag "Final" — status Selesai dipertahankan dari bulan lalu
   if (r.status_dipertahankan) {
@@ -7739,16 +7790,18 @@ function sandStatusBadge(r) {
     badge += `<button type="button" class="sand-alias-tag" title="${tip}" onclick='showAliasHistoryModal(${JSON.stringify({kode_rup:r.kode_rup, kode_paket:r.kode_paket, nama_paket_rup:r.nama_paket_rup, nama_paket_realisasi:r.nama_paket_realisasi, periode:r.periode||getPeriode(), alias_history:r.alias_history}).replace(/'/g,"&#39;")})'>🔗 Digabung</button>`;
   }
 
-  // Tag "diubah manual" — hanya muncul kalau baris ini punya override admin
-  if (r.is_manual_status) badge += `<span class="sand-override-tag" title="${String(r.keterangan_override||'').replace(/"/g,'&quot;')}">🖊️ Manual</span>`;
+  // Tag "diubah manual" — hanya muncul kalau baris ini punya override/catatan admin
+  if (r.is_manual_status) badge += `<span class="sand-override-tag" title="${String(r.keterangan_override||'').replace(/"/g,'&quot;')}">🖊️ ${r.override_type === 'Tidak Dilaksanakan' ? 'Tdk Dilaksanakan' : (r.override_type === 'Catatan' ? 'Catatan' : 'Manual')}</span>`;
 
-  // Tombol edit hanya untuk admin, dan hanya untuk paket yang belum punya
-  // match otomatis di data Realisasi (kalau sudah match otomatis, statusnya
-  // ikut data asli dan tidak bisa ditimpa) — kecuali baris ini sudah pernah
-  // di-override sebelumnya (supaya tetap bisa diedit/dihapus).
-  if (S.isAdmin && (!r.ada_realisasi || r.is_manual_status)) {
-    badge += `<button type="button" class="btn-edit-status" title="Ubah status manual"
+  // Tombol edit/keterangan untuk admin pada seluruh baris RUP
+  if (S.isAdmin && !r.is_unmatched) {
+    badge += `<button type="button" class="btn-edit-status" title="Tandai Tidak Dilaksanakan / Ubah Status / Tambah Keterangan"
       onclick='openStatusOverrideModal(${JSON.stringify(r).replace(/'/g,"&#39;")},"sandingan")'>✎</button>`;
+  }
+
+  if (r.is_manual_status && r.keterangan_override) {
+    const isTdk = r.override_type === 'Tidak Dilaksanakan' || r.status_realisasi === 'Tidak Dilaksanakan';
+    badge += `<div class="sand-ket-box${isTdk ? ' tidak' : ''}">📝 ${comboEsc(r.keterangan_override)}</div>`;
   }
   return badge;
 }
@@ -8110,7 +8163,8 @@ async function loadSandingan(page=1) {
   tbody.innerHTML = sandSkeletonRows(8);
 
   // Update KPI jadi loading
-  ['sand-kpi-total','sand-kpi-selesai','sand-kpi-berjalan','sand-kpi-belum','sand-kpi-batal',
+  ['sand-real-kpi-tx','sand-real-kpi-kontrak',
+   'sand-kpi-total','sand-kpi-selesai','sand-kpi-berjalan','sand-kpi-belum','sand-kpi-batal',
    'sand-kpi-pagu-rp','sand-kpi-kontrak-rp','sand-kpi-efi-rp','sand-kpi-efi-run-rp'].forEach(id => {
     const el = document.getElementById(id); if (el) el.textContent = '…';
   });
@@ -8145,6 +8199,24 @@ async function loadSandingan(page=1) {
     SAND.totalPages = d.total_pages || 1;
     SAND.autoSeparateGabungan = !!d.auto_separate_gabungan;
 
+    // ── KPI Realisasi Aktual (Sesuai Menu Realisasi) ──
+    const realTxAll = Number(st.realisasi_total_transaksi ?? ((st.transaksi_total || 0) + (st.transaksi_dipisah || 0)));
+    const realKontrakAll = Number(st.realisasi_total_kontrak ?? ((st.total_kontrak_semua ?? st.total_kontrak ?? 0) + (st.kontrak_dipisah || 0)));
+    const realTxEl = document.getElementById('sand-real-kpi-tx');
+    const realTxSubEl = document.getElementById('sand-real-kpi-tx-sub');
+    const realKonEl = document.getElementById('sand-real-kpi-kontrak');
+    const realKonSubEl = document.getElementById('sand-real-kpi-kontrak-sub');
+    if (realTxEl) realTxEl.textContent = fmt(realTxAll);
+    if (realTxSubEl) {
+      realTxSubEl.innerHTML = (st.transaksi_dipisah || 0) > 0
+        ? `<b>${fmt(st.transaksi_total || 0)}</b> transaksi aktif di Sandingan + <b>${fmt(st.transaksi_dipisah)}</b> di <a href="#gabungan" onclick="openGabunganFromSandingan();return false" style="color:#4338CA;font-weight:700;text-decoration:underline">Paket Gabungan</a>`
+        : `Sesuai jumlah transaksi menu Data Realisasi (${f.sumber_transaksi ? 'Filter: ' + comboEsc(f.sumber_transaksi) : 'Periode ' + (bulan ? tahun + '-' + bulan : tahun)})`;
+    }
+    if (realKonEl) realKonEl.textContent = IDRf(realKontrakAll);
+    if (realKonSubEl) {
+      realKonSubEl.textContent = `Periode: ${bulan ? tahun + '-' + bulan : tahun}` + (f.sumber_transaksi ? ` · Sumber Transaksi: ${f.sumber_transaksi}` : '');
+    }
+
     // ── KPI summary ──
     const st = d.summary || {};
     updateGabunganIndicators(
@@ -8175,6 +8247,13 @@ async function loadSandingan(page=1) {
     document.getElementById('sand-kpi-berjalan').textContent= fmt(st.sedang_berjalan || 0);
     document.getElementById('sand-kpi-belum').textContent   = fmt(st.belum_berproses || 0);
     document.getElementById('sand-kpi-batal').textContent   = fmt(st.dibatalkan || 0);
+    const tdBox = document.getElementById('sand-kpi-batal-td');
+    const tdN   = document.getElementById('sand-kpi-td-n');
+    if (tdBox && tdN) {
+      const nTd = Number(st.tidak_dilaksanakan || 0);
+      tdBox.style.display = nTd > 0 ? '' : 'none';
+      if (nTd > 0) tdN.textContent = fmt(nTd);
+    }
 
     // Badge jumlah kasus "🔗 kode RUP dipakai banyak kontrak" di hasil filter
     // saat ini — dihitung backend SEBELUM checkbox hanya_gabungan diterapkan,

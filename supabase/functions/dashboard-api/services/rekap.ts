@@ -74,8 +74,8 @@ export class RekapService {
     // Helper status & efisiensi yang 100% sama dengan SandinganService.summarize()
     const isSelesai = (r: any) => r.status_realisasi === "Selesai";
     const isBerjalan = (r: any) => ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi);
-    const isBatal = (r: any) => !r.ada_realisasi && r.status_realisasi === "Dibatalkan";
-    const isBelum = (r: any) => !r.ada_realisasi && r.status_realisasi !== "Dibatalkan";
+    const isBatal = (r: any) => ["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi);
+    const isBelum = (r: any) => !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi);
     const isKnownEfi = (r: any) => !r.is_unmatched || Number(r.pagu) > 0;
     const basisPaguEfi = (r: any) => Number(r.pagu_efisiensi ?? r.pagu ?? 0);
 
