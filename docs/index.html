@@ -1000,6 +1000,11 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     Kualitas Data
   </a>
 
+  <a class="nav-link hidden" id="nav-penyedia" href="#penyedia" data-s="penyedia">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+    Daftar Penyedia
+  </a>
+
   <div class="sb-footer" id="sb-period">Periode: —</div>
 </nav>
 
@@ -3010,6 +3015,238 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     </div>
   </section>
 
+  <!-- ===================== DAFTAR PENYEDIA (KHUSUS ADMIN) ===================== -->
+  <section id="sec-penyedia" class="section">
+    <header class="page-hero" style="--h1:#0F172A;--h2:#1E3A5F;--h3:#0F766E;--glow:rgba(20,184,166,.32)">
+      <span class="eyebrow">Khusus Admin · Domisili Penyedia</span>
+      <h1 class="page-title">Daftar Penyedia (Solo vs Luar Solo)</h1>
+      <p class="page-sub">Daftar penyedia yang dihimpun dari data CSV Realisasi untuk memisahkan &amp; menganalisis penyedia berasal dari Kota Surakarta (Solo) dan Luar Daerah Solo.</p>
+    </header>
+
+    <!-- Gate jika belum login Admin -->
+    <div id="peny-auth-gate" class="upload-card" style="max-width:560px;margin:20px auto;text-align:center;display:none">
+      <div style="font-size:28px;margin-bottom:8px">🔒</div>
+      <div style="font-size:15px;font-weight:700;color:#0F1C2E;margin-bottom:6px">Menu Khusus Admin</div>
+      <p style="font-size:12.5px;color:#64748B;margin-bottom:14px">
+        Daftar penyedia &amp; klasifikasi domisili (Solo / Luar Solo) hanya dapat dibuka setelah login sebagai Admin.
+      </p>
+      <a href="#upload" onclick="loadSection('upload');return false" class="btn btn-primary" style="text-decoration:none">Masuk Sebagai Admin →</a>
+    </div>
+
+    <div id="peny-main-wrap">
+      <!-- 4 Kartu KPI Perbandingan -->
+      <div class="summary-grid-4" style="margin-bottom:14px">
+        <div class="scard" style="cursor:pointer" onclick="filterPenyKategori('')" title="Tampilkan semua penyedia">
+          <div class="scard-label">Total Penyedia</div>
+          <div class="scard-value" id="peny-kpi-total">—</div>
+          <div class="scard-sub" id="peny-kpi-total-sub">—</div>
+        </div>
+        <div class="scard green" style="cursor:pointer" onclick="filterPenyKategori('Solo')" title="Klik untuk filter penyedia dari Solo">
+          <div class="scard-label">🏙️ Penyedia Solo</div>
+          <div class="scard-value" id="peny-kpi-solo" style="color:#15803D">—</div>
+          <div class="scard-sub" id="peny-kpi-solo-sub">—</div>
+        </div>
+        <div class="scard" style="cursor:pointer;border-top:3px solid #D97706" onclick="filterPenyKategori('Luar Solo')" title="Klik untuk filter penyedia Luar Daerah Solo">
+          <div class="scard-label" style="color:#B45309">🚚 Luar Daerah Solo</div>
+          <div class="scard-value" id="peny-kpi-luar" style="color:#B45309">—</div>
+          <div class="scard-sub" id="peny-kpi-luar-sub">—</div>
+        </div>
+        <div class="scard" style="cursor:pointer;border-top:3px solid #64748B" onclick="filterPenyKategori('Belum Diklasifikasi')" title="Klik untuk melihat penyedia yang belum diberi kategori">
+          <div class="scard-label" style="color:#475569">⏳ Belum Diklasifikasi</div>
+          <div class="scard-value" id="peny-kpi-belum" style="color:#475569">—</div>
+          <div class="scard-sub" id="peny-kpi-belum-sub">—</div>
+        </div>
+      </div>
+
+      <!-- Filter Data & Import CSV -->
+      <div class="filter-panel">
+        <div class="filter-header" id="fh-peny">
+          <span class="filter-header-title">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+            Filter Penyedia &amp; Klasifikasi Daerah
+          </span>
+          <span class="filter-chevron">▼</span>
+        </div>
+        <div class="filter-body" id="fb-peny">
+          <div class="filter-grid">
+            <div class="fld">
+              <label>Kategori Daerah</label>
+              <select id="peny-kategori" onchange="applyPeny()">
+                <option value="">Semua Kategori</option>
+                <option value="Solo">🏙️ Solo (Kota Surakarta)</option>
+                <option value="Luar Solo">🚚 Luar Daerah Solo</option>
+                <option value="Belum Diklasifikasi">⏳ Belum Diklasifikasi</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label>Sumber Transaksi</label>
+              <select id="peny-transaksi" onchange="applyPeny()"><option value="">Semua</option></select>
+            </div>
+            <div class="fld">
+              <label>Metode Pengadaan</label>
+              <select id="peny-metode" onchange="applyPeny()"><option value="">Semua</option></select>
+            </div>
+            <div class="fld">
+              <label>Urutkan Berdasarkan</label>
+              <select id="peny-sort" onchange="applyPeny()">
+                <option value="nilai">Total Nilai Kontrak Tertinggi</option>
+                <option value="transaksi">Jumlah Transaksi Terbanyak</option>
+                <option value="nama">Nama Penyedia (A–Z)</option>
+                <option value="kategori">Kategori Daerah</option>
+              </select>
+            </div>
+            <div class="fld" style="grid-column:span 2">
+              <label>Satuan Kerja / OPD</label>
+              <div class="combo" id="peny-satker-wrap">
+                <input type="text" class="combo-search" id="peny-satker-q" placeholder="Ketik untuk cari satuan kerja (bisa pilih lebih dari satu)..."
+                       onfocus="comboOpen('peny-satker')" oninput="comboFilter('peny-satker')" onblur="comboBlurClose('peny-satker')">
+                <input type="hidden" id="peny-satker">
+                <div class="combo-list hidden" id="peny-satker-list"></div>
+              </div>
+              <div class="combo-chips" id="peny-satker-chips"></div>
+            </div>
+            <div class="fld" style="grid-column:span 2">
+              <label>Cari Nama Penyedia / Kota / Alamat / NPWP</label>
+              <input id="peny-search" type="text" placeholder="Ketik nama PT/CV/toko, kota, atau alamat..." onkeydown="if(event.key==='Enter')applyPeny()"/>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary" onclick="applyPeny()">🔍 Terapkan Filter</button>
+            <button class="btn btn-ghost btn-icon" onclick="resetPeny()" title="Reset filter">
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-left:auto;border:1px solid #CBD5E1" onclick="togglePenyCsvPanel()">
+              📤 Import Kota / Alamat dari CSV Realisasi
+            </button>
+          </div>
+
+          <!-- Panel Opsional Import CSV -->
+          <div id="peny-csv-panel" class="hidden" style="margin-top:12px;padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px">
+            <div style="font-size:12.5px;font-weight:700;color:#1E3A5F;margin-bottom:4px">
+              📤 Ambil Daftar &amp; Deteksi Otomatis Domisili dari File CSV Realisasi / LPSE
+            </div>
+            <p style="font-size:11.5px;color:#64748B;margin-bottom:10px;line-height:1.45">
+              Unggah CSV Realisasi atau daftar penyedia yang memiliki kolom <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Nama Penyedia</code>
+              (dan opsional kolom <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kota/Kabupaten</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Alamat</code>, <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">NPWP</code>, atau <code style="background:#E2E8F0;padding:1px 4px;border-radius:4px">Kategori</code>).
+              Penyedia dengan kota/alamat mengandung <b>Surakarta / Kota Solo</b> otomatis ditandai <b>Solo</b>, sedangkan daerah lain (termasuk <i>Solo Baru / Sukoharjo</i>) ditandai <b>Luar Solo</b>.
+            </p>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <input type="file" id="file-peny-csv" accept=".csv" style="font-size:12px"/>
+              <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#475569;cursor:pointer">
+                <input type="checkbox" id="chk-peny-overwrite"/> Timpa kategori yang sudah diset manual
+              </label>
+              <button type="button" id="btn-peny-import" disabled onclick="importPenyediaCsvFile()" class="btn btn-primary btn-sm">⬆ Proses CSV</button>
+              <span id="peny-import-status" style="font-size:11.5px;color:#64748B"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Penyedia -->
+      <div class="tbl-wrap">
+        <div class="tbl-topbar" style="flex-wrap:wrap;gap:8px">
+          <span class="tbl-topbar-info" id="peny-tbl-info">Memuat daftar penyedia...</span>
+          <div id="peny-bulk-bar" class="hidden" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:4px 10px">
+            <span style="font-size:11.5px;font-weight:700;color:#1D4ED8"><span id="peny-sel-count">0</span> dipilih:</span>
+            <button type="button" class="btn btn-sm" style="background:#DCFCE7;color:#15803D;border:1px solid #86EFAC;font-weight:700;font-size:11px;padding:3px 9px" onclick="bulkSetPenyKategori('Solo')">🏙️ Tandai Solo</button>
+            <button type="button" class="btn btn-sm" style="background:#FEF3C7;color:#B45309;border:1px solid #FCD34D;font-weight:700;font-size:11px;padding:3px 9px" onclick="bulkSetPenyKategori('Luar Solo')">🚚 Tandai Luar Solo</button>
+            <button type="button" class="btn btn-sm btn-ghost" style="font-size:11px;padding:3px 8px" onclick="bulkSetPenyKategori('Belum Diklasifikasi')">↺ Reset</button>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="peny-per-page" onchange="changePenyPerPage(this.value)" style="border:1px solid #E2E8F0;border-radius:7px;padding:4px 8px;font-size:11.5px">
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+              <option value="200">200 / hal</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="exportPenyediaCSV()">⬇ Export CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="printPenyediaTable()">🖨️ Cetak PDF</button>
+          </div>
+        </div>
+        <div class="tbl-scroll">
+          <table class="dt" id="t-penyedia">
+            <thead>
+              <tr>
+                <th style="width:34px;text-align:center"><input type="checkbox" id="peny-chk-all" onclick="toggleAllPenyChecks(this)" style="cursor:pointer;accent-color:#2563EB"/></th>
+                <th style="width:42px">#</th>
+                <th style="min-width:210px">Nama Penyedia</th>
+                <th style="min-width:160px">Kota / Alamat</th>
+                <th style="min-width:220px">Kategori Daerah</th>
+                <th class="text-center">Transaksi</th>
+                <th>Sumber Transaksi</th>
+                <th class="text-right">Total Nilai Kontrak</th>
+                <th style="width:70px;text-align:center">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="peny-tbody">
+              <tr><td colspan="9"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-pagination">
+          <span class="tbl-pagination-info" id="peny-pg-info"></span>
+          <button class="page-btn" id="peny-prev" onclick="pagePeny(-1)">‹</button>
+          <span class="page-num" id="peny-pg-num">1 / 1</span>
+          <button class="page-btn" id="peny-next" onclick="pagePeny(1)">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: EDIT DETAIL PENYEDIA -->
+  <div id="modal-penyedia" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:16px">
+    <div style="background:#fff;border-radius:14px;width:100%;max-width:460px;box-shadow:0 8px 40px rgba(0,0,0,.18)">
+      <div style="padding:18px 22px 14px;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:15px;font-weight:700;color:#1A2332">Edit Klasifikasi Penyedia</span>
+        <button type="button" onclick="closePenyModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94A3B8;line-height:1">×</button>
+      </div>
+      <div style="padding:18px 22px">
+        <input type="hidden" id="mpn-key"/>
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Nama Penyedia</label>
+          <input id="mpn-nama" type="text" readonly style="width:100%;border:1.5px solid #E2E8F0;background:#F8FAFC;border-radius:7px;padding:8px 11px;font-size:13px;font-weight:600;outline:none"/>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:6px">Kategori Daerah *</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">
+              <input type="radio" name="mpn-kat" value="Solo"/> 🏙️ Solo
+            </label>
+            <label style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">
+              <input type="radio" name="mpn-kat" value="Luar Solo"/> 🚚 Luar Solo
+            </label>
+            <label style="flex:1;border:1.5px solid #CBD5E1;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">
+              <input type="radio" name="mpn-kat" value="Belum Diklasifikasi"/> ⏳ Belum
+            </label>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Kota / Kabupaten</label>
+          <input id="mpn-kota" type="text" placeholder="Contoh: Kota Surakarta / Kab. Sukoharjo / Jakarta" style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:13px;outline:none"/>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Alamat</label>
+          <textarea id="mpn-alamat" rows="2" placeholder="Alamat lengkap penyedia (opsional)..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:13px;outline:none;font-family:inherit"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">NPWP</label>
+            <input id="mpn-npwp" type="text" placeholder="Opsional" style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;font-family:monospace;outline:none"/>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px">Catatan</label>
+            <input id="mpn-catatan" type="text" placeholder="Catatan admin..." style="width:100%;border:1.5px solid #CBD5E1;border-radius:7px;padding:8px 11px;font-size:12.5px;outline:none"/>
+          </div>
+        </div>
+      </div>
+      <div style="padding:14px 22px;border-top:1px solid #E2E8F0;display:flex;gap:10px">
+        <button type="button" onclick="closePenyModal()" style="flex:1;padding:9px;border:1.5px solid #CBD5E1;border-radius:7px;background:#fff;font-size:13px;cursor:pointer;font-weight:600;color:#475569">Batal</button>
+        <button type="button" id="btn-save-peny" onclick="savePenyModal()" style="flex:2;padding:9px;border:none;border-radius:7px;background:#1E3A5F;color:#fff;font-size:13px;cursor:pointer;font-weight:700">Simpan</button>
+      </div>
+    </div>
+  </div>
+</section>
+
   <!-- ============================================================
        MODAL: INPUT / EDIT PAGU MANUAL
        ============================================================ -->
@@ -3362,7 +3599,7 @@ const CLIENT_MUTATING_ACTIONS = new Set([
   'manualMatchPaket', 'unmergeAliasPaket', 'splitKontrakGabungan', 'unsplitKontrakGabungan',
   'updateSplitKontrakPagu', 'addManualRUP', 'deleteManualRUP', 'saveGabunganConfig',
   'moveToGabungan', 'restoreFromGabungan', 'clearCache',
-  'createAdminUser', 'toggleAdminUser',
+  'createAdminUser', 'toggleAdminUser', 'savePenyediaKategori', 'importPenyediaCsv',
 ]);
 
 const CLIENT_CACHE_PREFIX = 'sate_api_cache:';
@@ -3670,6 +3907,7 @@ async function loadSection(name, skipNav=false) {
   else if (name==='efisiensi') { await loadEfisiensi(); await loadEfiExcludeChecklist(); fillCompareSelects(); }
   else if (name==='rekap')     await loadRekap();
   else if (name==='kualitas')  await loadKualitas();
+  else if (name==='penyedia')  await loadPenyedia(1);
   else if (name==='upload')    { syncUploadPeriode(); if(S.isAdmin) loadLog(); }
 }
 
@@ -3680,7 +3918,7 @@ async function loadSection(name, skipNav=false) {
 // tombol. Klik kiri normal tetap SPA (tidak reload halaman) karena
 // hashchange tidak memicu reload, cuma event ini.
 // ============================================================
-const VALID_PAGES = ['rup','realisasi','sandingan','gabungan','efisiensi','rekap','upload','kualitas'];
+const VALID_PAGES = ['rup','realisasi','sandingan','gabungan','efisiensi','rekap','upload','kualitas','penyedia'];
 function pageFromHash() {
   const h = location.hash.replace('#','');
   return VALID_PAGES.includes(h) ? h : null;
@@ -3720,6 +3958,7 @@ function onPeriodChange(source='bulan') {
   });
   COMBO_DATA['sand-satker'] = null;
   COMBO_DATA['gab-satker'] = null;
+  COMBO_DATA['peny-satker'] = null;
   const active = document.querySelector('.nav-link.active')?.dataset.s;
   if      (active==='rup')        loadRUP(1);
   else if (active==='realisasi')  loadReal(1);
@@ -3727,6 +3966,7 @@ function onPeriodChange(source='bulan') {
   else if (active==='sandingan')  loadSandingan(1);
   else if (active==='gabungan')   loadGabungan(1);
   else if (active==='rekap')      loadRekap();
+  else if (active==='penyedia')   loadPenyedia(1);
 }
 
 // Filter toggle
@@ -3773,7 +4013,7 @@ function fillSelect(selId, opts, curVal, firstLabel='Semua') {
 const COMBO_DATA = {};   // { [baseId]: [{k, n}, ...] }
 const COMBO_HI   = {};
 // Combobox yang mendukung pilih BANYAK satker (hidden input berisi kode dipisah koma).
-const COMBO_MULTI   = { 'rup-satker': true, 'real-satker': true, 'sand-satker': true, 'efi-satker': true, 'kual-satker': true };
+const COMBO_MULTI   = { 'rup-satker': true, 'real-satker': true, 'sand-satker': true, 'efi-satker': true, 'kual-satker': true, 'peny-satker': true };
 const COMBO_SEL     = {};   // { [baseId]: Set<kode> }
 const COMBO_APPLIED = {};   // nilai hidden terakhir yang sudah diterapkan ke data
 
@@ -6549,6 +6789,7 @@ function applyAdminLoggedInUI(actorLabel, typeLabel) {
   if (badgeEl) { badgeEl.className = 'badge b-green'; badgeEl.textContent = 'Admin Aktif'; }
   document.getElementById('upload-panel')?.classList.remove('hidden');
   document.getElementById('nav-kualitas')?.classList.remove('hidden');
+  document.getElementById('nav-penyedia')?.classList.remove('hidden');
   document.getElementById('auth-login-forms')?.classList.add('hidden');
   document.getElementById('auth-active-info')?.classList.remove('hidden');
   document.getElementById('btn-logout-admin')?.classList.remove('hidden');
@@ -6575,6 +6816,7 @@ function logoutAdmin(silent = false) {
   if (badgeEl) { badgeEl.className = 'badge b-gray'; badgeEl.textContent = 'Belum login'; }
   document.getElementById('upload-panel')?.classList.add('hidden');
   document.getElementById('nav-kualitas')?.classList.add('hidden');
+  document.getElementById('nav-penyedia')?.classList.add('hidden');
   document.getElementById('auth-login-forms')?.classList.remove('hidden');
   document.getElementById('auth-active-info')?.classList.add('hidden');
   document.getElementById('btn-logout-admin')?.classList.add('hidden');
@@ -9339,6 +9581,392 @@ async function loadRekap() {
     berjalanTbody.innerHTML = `<tr><td colspan="5"><div class="error-state">⚠ ${e.message}</div></td></tr>`;
     tenderTbody.innerHTML   = `<tr><td colspan="7"><div class="error-state">⚠ ${e.message}</div></td></tr>`;
   }
+}
+
+// ============================================================
+// DAFTAR PENYEDIA (KHUSUS ADMIN — SOLO vs LUAR DAERAH SOLO)
+// ============================================================
+const PENY = {
+  page: 1, perPage: 50, totalPages: 1, total: 0,
+  f: { sort_by: 'nilai', sort_dir: 'desc' },
+  items: [],
+  selected: new Map(), // penyedia_key -> item
+};
+
+initFilterToggle('fh-peny', 'fb-peny');
+document.getElementById('file-peny-csv')?.addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  const btn = document.getElementById('btn-peny-import');
+  if (btn) btn.disabled = !f;
+});
+
+function togglePenyCsvPanel() {
+  document.getElementById('peny-csv-panel')?.classList.toggle('hidden');
+}
+
+function filterPenyKategori(kat) {
+  const sel = document.getElementById('peny-kategori');
+  if (sel) sel.value = kat || '';
+  applyPeny();
+}
+
+function applyPeny() {
+  COMBO_APPLIED['peny-satker'] = v('peny-satker');
+  const sortBy = v('peny-sort') || 'nilai';
+  PENY.f = {
+    kategori: v('peny-kategori'),
+    sumber_transaksi: v('peny-transaksi'),
+    metode_pengadaan: v('peny-metode'),
+    kode_satker: v('peny-satker'),
+    search: v('peny-search'),
+    sort_by: sortBy,
+    sort_dir: sortBy === 'nama' || sortBy === 'kategori' ? 'asc' : 'desc',
+  };
+  loadPenyedia(1);
+}
+
+function resetPeny() {
+  comboClear('peny-satker');
+  ['peny-kategori','peny-transaksi','peny-metode','peny-search'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  const sEl = document.getElementById('peny-sort'); if (sEl) sEl.value = 'nilai';
+  PENY.f = { sort_by: 'nilai', sort_dir: 'desc' };
+  loadPenyedia(1);
+}
+
+function changePenyPerPage(val) {
+  PENY.perPage = parseInt(val, 10) || 50;
+  loadPenyedia(1);
+}
+function pagePeny(d) {
+  const next = PENY.page + d;
+  if (next >= 1 && next <= PENY.totalPages) loadPenyedia(next);
+}
+
+function updatePenyBulkBar() {
+  const bar = document.getElementById('peny-bulk-bar');
+  const cnt = document.getElementById('peny-sel-count');
+  const n = PENY.selected.size;
+  if (cnt) cnt.textContent = String(n);
+  if (bar) bar.classList.toggle('hidden', n === 0);
+}
+
+function togglePenyRowCheck(chkEl) {
+  const key = chkEl.dataset.key || '';
+  const item = PENY.items.find(x => x.penyedia_key === key);
+  if (!key || !item) return;
+  if (chkEl.checked) PENY.selected.set(key, item);
+  else PENY.selected.delete(key);
+  updatePenyBulkBar();
+}
+
+function toggleAllPenyChecks(masterChk) {
+  const chks = document.querySelectorAll('.peny-row-chk');
+  chks.forEach(c => {
+    c.checked = masterChk.checked;
+    const key = c.dataset.key || '';
+    const item = PENY.items.find(x => x.penyedia_key === key);
+    if (!key || !item) return;
+    if (masterChk.checked) PENY.selected.set(key, item);
+    else PENY.selected.delete(key);
+  });
+  updatePenyBulkBar();
+}
+
+async function setPenyKategoriQuick(penyediaKey, namaPenyedia, kategori) {
+  if (!S.isAdmin) return;
+  try {
+    const res = await api({
+      action: 'savePenyediaKategori',
+      token: S.adminToken,
+      items: [{ penyedia_key: penyediaKey, nama_penyedia: namaPenyedia, kategori }],
+    });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan kategori.');
+    await loadPenyedia(PENY.page);
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  }
+}
+
+async function bulkSetPenyKategori(kategori) {
+  if (!S.isAdmin || PENY.selected.size === 0) return;
+  const items = [...PENY.selected.values()].map(x => ({
+    penyedia_key: x.penyedia_key,
+    nama_penyedia: x.nama_penyedia,
+    kategori,
+  }));
+  try {
+    const res = await api({ action: 'savePenyediaKategori', token: S.adminToken, items });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan kategori massal.');
+    PENY.selected.clear();
+    updatePenyBulkBar();
+    Swal.fire({ icon: 'success', title: '✅ Tersimpan', text: res.message, timer: 1400, showConfirmButton: false });
+    await loadPenyedia(PENY.page);
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  }
+}
+
+function openPenyModalByKey(key) {
+  const item = PENY.items.find(x => x.penyedia_key === key);
+  if (!item) return;
+  document.getElementById('mpn-key').value = item.penyedia_key || '';
+  document.getElementById('mpn-nama').value = item.nama_penyedia || '';
+  document.getElementById('mpn-kota').value = item.kota_kabupaten || '';
+  document.getElementById('mpn-alamat').value = item.alamat || '';
+  document.getElementById('mpn-npwp').value = item.npwp || '';
+  document.getElementById('mpn-catatan').value = item.catatan || '';
+  const kat = item.kategori || 'Belum Diklasifikasi';
+  const radio = document.querySelector(`input[name="mpn-kat"][value="${kat}"]`)
+    || document.querySelector('input[name="mpn-kat"][value="Belum Diklasifikasi"]');
+  if (radio) radio.checked = true;
+  document.getElementById('modal-penyedia').style.display = 'flex';
+}
+function closePenyModal() {
+  document.getElementById('modal-penyedia').style.display = 'none';
+}
+async function savePenyModal() {
+  const penyedia_key = v('mpn-key');
+  const nama_penyedia = v('mpn-nama');
+  const kategori = document.querySelector('input[name="mpn-kat"]:checked')?.value || 'Belum Diklasifikasi';
+  const kota_kabupaten = v('mpn-kota');
+  const alamat = v('mpn-alamat');
+  const npwp = v('mpn-npwp');
+  const catatan = v('mpn-catatan');
+  const btn = document.getElementById('btn-save-peny');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    const res = await api({
+      action: 'savePenyediaKategori',
+      token: S.adminToken,
+      items: [{ penyedia_key, nama_penyedia, kategori, kota_kabupaten, alamat, npwp, catatan }],
+    });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan penyedia.');
+    closePenyModal();
+    await loadPenyedia(PENY.page);
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan';
+  }
+}
+
+async function importPenyediaCsvFile() {
+  const fileEl = document.getElementById('file-peny-csv');
+  const file = fileEl?.files?.[0];
+  if (!file || !S.isAdmin) return;
+  const overwrite = !!document.getElementById('chk-peny-overwrite')?.checked;
+  const btn = document.getElementById('btn-peny-import');
+  const stEl = document.getElementById('peny-import-status');
+  btn.disabled = true;
+  if (stEl) stEl.textContent = 'Membaca file CSV...';
+  try {
+    const rows = parseCSV(await file.text());
+    if (!rows.length) throw new Error('File CSV kosong atau tidak valid.');
+    const chunks = [];
+    for (let i = 0; i < rows.length; i += CHUNK_SIZE) chunks.push(rows.slice(i, i + CHUNK_SIZE));
+    let totImp = 0, totSolo = 0, totLuar = 0, totSkip = 0;
+    for (let ci = 0; ci < chunks.length; ci++) {
+      if (stEl) stEl.textContent = `Memproses ${ci + 1}/${chunks.length}...`;
+      const res = await api({
+        action: 'importPenyediaCsv',
+        token: S.adminToken,
+        data: chunks[ci],
+        overwrite,
+      });
+      if (res.status !== 'success') throw new Error(res.message || 'Gagal import CSV penyedia.');
+      totImp += Number(res.data?.imported || 0);
+      totSolo += Number(res.data?.detected_solo || 0);
+      totLuar += Number(res.data?.detected_luar_solo || 0);
+      totSkip += Number(res.data?.skipped || 0);
+    }
+    if (stEl) stEl.textContent = `✅ Selesai (${totImp} diproses: ${totSolo} Solo, ${totLuar} Luar Solo)`;
+    Swal.fire('✅ Import Selesai', `Diproses: <b>${fmt(totImp)}</b> penyedia (🏙️ Solo: <b>${fmt(totSolo)}</b> · 🚚 Luar Solo: <b>${fmt(totLuar)}</b> · Dilewati: ${fmt(totSkip)}).`, 'success');
+    if (fileEl) fileEl.value = '';
+    await loadPenyedia(1);
+  } catch (e) {
+    if (stEl) stEl.textContent = '❌ ' + e.message;
+    Swal.fire('❌ Gagal', e.message, 'error');
+  } finally {
+    btn.disabled = !fileEl?.files?.length;
+  }
+}
+
+async function loadPenyedia(page = 1) {
+  const gate = document.getElementById('peny-auth-gate');
+  const mainWrap = document.getElementById('peny-main-wrap');
+  if (!S.isAdmin) {
+    if (gate) gate.style.display = 'block';
+    if (mainWrap) mainWrap.style.display = 'none';
+    return;
+  }
+  if (gate) gate.style.display = 'none';
+  if (mainWrap) mainWrap.style.display = 'block';
+
+  PENY.page = page;
+  PENY.selected.clear();
+  updatePenyBulkBar();
+  const masterChk = document.getElementById('peny-chk-all');
+  if (masterChk) masterChk.checked = false;
+
+  const tbody = document.getElementById('peny-tbody');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="spin"></div><p style="margin-top:10px">Memuat daftar penyedia dari Realisasi...</p></div></td></tr>`;
+
+  try {
+    const tahun = v('g-tahun');
+    const bulan = v('g-bulan');
+    const f = PENY.f;
+    const res = await api({
+      action: 'listPenyediaAdmin',
+      token: S.adminToken,
+      tahun,
+      periode: bulan ? `${tahun}-${bulan}` : undefined,
+      kategori: f.kategori || undefined,
+      sumber_transaksi: f.sumber_transaksi || undefined,
+      metode_pengadaan: f.metode_pengadaan || undefined,
+      kode_satker: f.kode_satker || undefined,
+      search: f.search || undefined,
+      sort_by: f.sort_by || 'nilai',
+      sort_dir: f.sort_dir || 'desc',
+      page,
+      per_page: PENY.perPage,
+    }, { fresh: true });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat daftar penyedia.');
+    const d = res.data || {};
+    const s = d.summary || {};
+    PENY.total = Number(d.total || 0);
+    PENY.totalPages = Number(d.total_pages || 1);
+    PENY.items = d.items || [];
+
+    const pctN = val => (s.total_nilai > 0 ? ((val / s.total_nilai) * 100).toFixed(1) + '%' : '0%');
+    document.getElementById('peny-kpi-total').textContent = fmt(s.total_penyedia || 0);
+    document.getElementById('peny-kpi-total-sub').textContent = `${fmt(s.total_transaksi || 0)} transaksi · ${IDR(s.total_nilai || 0)}`;
+    document.getElementById('peny-kpi-solo').textContent = fmt(s.solo_penyedia || 0);
+    document.getElementById('peny-kpi-solo-sub').textContent = `${fmt(s.solo_transaksi || 0)} tx · ${IDR(s.solo_nilai || 0)} (${pctN(s.solo_nilai || 0)})`;
+    document.getElementById('peny-kpi-luar').textContent = fmt(s.luar_penyedia || 0);
+    document.getElementById('peny-kpi-luar-sub').textContent = `${fmt(s.luar_transaksi || 0)} tx · ${IDR(s.luar_nilai || 0)} (${pctN(s.luar_nilai || 0)})`;
+    document.getElementById('peny-kpi-belum').textContent = fmt(s.belum_penyedia || 0);
+    document.getElementById('peny-kpi-belum-sub').textContent = `${fmt(s.belum_transaksi || 0)} tx · ${IDR(s.belum_nilai || 0)}`;
+
+    if (page === 1 && d.enums) {
+      fillSelect('peny-transaksi', d.enums.sumber_transaksi, f.sumber_transaksi);
+      fillSelect('peny-metode', d.enums.metode_pengadaan, f.metode_pengadaan);
+      if (!COMBO_DATA['peny-satker']) fillSatker('peny-satker', d.enums.satker, f.kode_satker);
+    }
+
+    const from = (page - 1) * PENY.perPage + 1;
+    const to = Math.min(page * PENY.perPage, PENY.total);
+    document.getElementById('peny-tbl-info').textContent =
+      PENY.total ? `Menampilkan ${fmt(from)}–${fmt(to)} dari ${fmt(PENY.total)} penyedia` : 'Tidak ada penyedia';
+    document.getElementById('peny-pg-info').textContent =
+      PENY.total ? `Total ${fmt(PENY.total)} penyedia — Halaman ${page} dari ${PENY.totalPages}` : '';
+    document.getElementById('peny-pg-num').textContent = `${page} / ${PENY.totalPages}`;
+    document.getElementById('peny-prev').disabled = page <= 1;
+    document.getElementById('peny-next').disabled = page >= PENY.totalPages;
+
+    if (!PENY.items.length) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><p>Tidak ada penyedia untuk filter/periode ini.</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = PENY.items.map((it, idx) => {
+      const kat = it.kategori || 'Belum Diklasifikasi';
+      const katBdg = kat === 'Solo'
+        ? badge('b-green', '🏙️ Solo')
+        : kat === 'Luar Solo'
+          ? badge('b-orange', '🚚 Luar Solo')
+          : badge('b-gray', '⏳ Belum');
+      const keyEsc = escJs(it.penyedia_key);
+      const namaEsc = escJs(it.nama_penyedia);
+      const trBadges = (it.sumber_transaksi_list || []).slice(0, 3).map(t => `<span class="badge b-blue" style="font-size:10px;margin:1px">${comboEsc(t)}</span>`).join(' ');
+      const lokasiHtml = [
+        it.kota_kabupaten ? `<div style="font-weight:600;color:#1E293B">${comboEsc(it.kota_kabupaten)}</div>` : '',
+        it.alamat ? `<div style="font-size:10.5px;color:#64748B">${comboEsc(String(it.alamat).slice(0, 65))}${String(it.alamat).length > 65 ? '…' : ''}</div>` : '',
+      ].join('') || '<span style="color:#CBD5E1;font-size:11px">—</span>';
+
+      return `<tr>
+        <td style="text-align:center"><input type="checkbox" class="peny-row-chk" data-key="${comboEsc(it.penyedia_key)}" onchange="togglePenyRowCheck(this)" style="cursor:pointer;accent-color:#2563EB"/></td>
+        <td class="mono" style="color:#94A3B8;font-size:11px">${from + idx}</td>
+        <td>
+          <div style="font-weight:700;color:#0F1C2E;font-size:12px">${comboEsc(it.nama_penyedia)}</div>
+          <div style="font-size:10.5px;color:#64748B;margin-top:2px">
+            ${fmt(it.jumlah_opd)} OPD${it.opd_sample?.length ? ` (${comboEsc(it.opd_sample[0])}${it.jumlah_opd > 1 ? ', …' : ''})` : ''}
+            ${it.npwp ? ` · <span class="mono">${comboEsc(it.npwp)}</span>` : ''}
+          </div>
+          ${it.catatan ? `<div style="font-size:10px;color:#6D28D9;margin-top:2px">📝 ${comboEsc(it.catatan)}</div>` : ''}
+        </td>
+        <td style="font-size:11.5px">${lokasiHtml}</td>
+        <td>
+          <div style="margin-bottom:4px">${katBdg}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button type="button" onclick="setPenyKategoriQuick('${keyEsc}','${namaEsc}','Solo')"
+              style="font-size:10px;padding:2px 7px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid ${kat==='Solo'?'#16A34A':'#CBD5E1'};background:${kat==='Solo'?'#DCFCE7':'#fff'};color:${kat==='Solo'?'#15803D':'#475569'}">
+              Solo
+            </button>
+            <button type="button" onclick="setPenyKategoriQuick('${keyEsc}','${namaEsc}','Luar Solo')"
+              style="font-size:10px;padding:2px 7px;border-radius:6px;cursor:pointer;font-weight:700;border:1px solid ${kat==='Luar Solo'?'#D97706':'#CBD5E1'};background:${kat==='Luar Solo'?'#FEF3C7':'#fff'};color:${kat==='Luar Solo'?'#B45309':'#475569'}">
+              Luar Solo
+            </button>
+          </div>
+        </td>
+        <td class="text-center mono" style="font-size:11.5px">
+          <div style="font-weight:700">${fmt(it.jumlah_transaksi)}</div>
+          <div style="font-size:10px;color:#64748B">✅${fmt(it.selesai)} · 🔄${fmt(it.sedang_berjalan)}</div>
+        </td>
+        <td style="font-size:11px">${trBadges || '—'}</td>
+        <td class="text-right mono" style="font-weight:700;color:#15803D;font-size:12px;white-space:nowrap">${IDRf(it.total_nilai)}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 8px" onclick="openPenyModalByKey('${keyEsc}')" title="Edit Kota, Alamat, Catatan">✎</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="9"><div class="error-state">⚠ ${comboEsc(e.message)}</div></td></tr>`;
+  }
+}
+
+async function exportPenyediaCSV() {
+  if (!S.isAdmin) return;
+  Swal.fire({ title: 'Menyiapkan CSV Penyedia...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  try {
+    const tahun = v('g-tahun'), bulan = v('g-bulan'), f = PENY.f;
+    const res = await api({
+      action: 'listPenyediaAdmin',
+      token: S.adminToken,
+      tahun,
+      periode: bulan ? `${tahun}-${bulan}` : undefined,
+      kategori: f.kategori || undefined,
+      sumber_transaksi: f.sumber_transaksi || undefined,
+      metode_pengadaan: f.metode_pengadaan || undefined,
+      kode_satker: f.kode_satker || undefined,
+      search: f.search || undefined,
+      sort_by: f.sort_by || 'nilai',
+      sort_dir: f.sort_dir || 'desc',
+      page: 1,
+      per_page: 50000,
+    }, { fresh: true });
+    Swal.close();
+    const items = res.data?.items || [];
+    if (!items.length) { Swal.fire('Tidak ada data', 'Tidak ada penyedia pada filter saat ini.', 'info'); return; }
+    const headers = ['No', 'Nama Penyedia', 'Kategori Daerah', 'Kota/Kabupaten', 'Alamat', 'NPWP', 'Jumlah Transaksi', 'Selesai', 'Sedang Berjalan', 'Total Nilai Kontrak', 'Sumber Transaksi', 'Jumlah OPD', 'Catatan'];
+    const rows = items.map((it, i) => [
+      i + 1, it.nama_penyedia, it.kategori, it.kota_kabupaten || '', it.alamat || '', it.npwp || '',
+      it.jumlah_transaksi, it.selesai, it.sedang_berjalan, it.total_nilai,
+      (it.sumber_transaksi_list || []).join('; '), it.jumlah_opd, it.catatan || '',
+    ]);
+    const label = `${tahun}${bulan ? '_' + bulan : ''}${f.kategori ? '_' + f.kategori.replace(/\s+/g, '_') : ''}`;
+    exportRowsToCSV(headers, rows, `Daftar_Penyedia_${label}.csv`);
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  }
+}
+
+function printPenyediaTable() {
+  const tbl = document.getElementById('t-penyedia');
+  if (!tbl || !PENY.items.length) { Swal.fire('Tidak ada data', 'Tidak ada data untuk dicetak.', 'info'); return; }
+  const tahun = v('g-tahun'), bulan = v('g-bulan');
+  printHtmlTable('Daftar Penyedia (Solo vs Luar Daerah Solo)', `Periode ${tahun}${bulan ? '-' + bulan : ''} · Kategori: ${PENY.f.kategori || 'Semua'}`, tbl.outerHTML);
 }
 
 // ============================================================

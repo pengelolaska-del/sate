@@ -53,6 +53,8 @@ const MUTATING_ACTIONS = new Set([
   "saveGabunganConfig",
   "moveToGabungan",
   "restoreFromGabungan",
+  "savePenyediaKategori",
+  "importPenyediaCsv",
 ]);
 
 const MAX_CACHE_BYTES = 2_000_000;

@@ -20,6 +20,7 @@ import { AnalisisService } from "./services/analisis.ts";
 import { RekapService } from "./services/rekap.ts";
 import { MenuNoticeService } from "./services/menu_notice.ts";
 import { ManualDataService } from "./services/manual_data.ts";
+import { PenyediaService } from "./services/penyedia.ts";
 
 // ─── Database connection ──────────────────────────────────────
 const DATABASE_URL = Deno.env.get("SUPABASE_DB_URL")
@@ -74,6 +75,7 @@ function buildActions(sql: any, auth: DashboardAuth): Record<string, ActionEntry
   const rekapSvc = new RekapService(sql, periodes, sandinganSvc);
   const menuNotice = new MenuNoticeService(sql);
   const manualData = new ManualDataService(sql, matchingSvc);
+  const penyediaSvc = new PenyediaService(sql, periodes);
 
   return {
     verifyToken:         [p => auth.verify(p),                    false],
@@ -143,6 +145,10 @@ function buildActions(sql: any, auth: DashboardAuth): Record<string, ActionEntry
     saveGabunganConfig:        [p => manualData.saveGabunganConfig(p),        true],
     moveToGabungan:            [p => manualData.moveToGabungan(p),            true],
     restoreFromGabungan:       [p => manualData.restoreFromGabungan(p),       true],
+
+    listPenyediaAdmin:         [p => penyediaSvc.list(p),                    true],
+    savePenyediaKategori:      [p => penyediaSvc.saveKategori(p),            true],
+    importPenyediaCsv:         [p => penyediaSvc.importCsv(p),               true],
   };
 }
 

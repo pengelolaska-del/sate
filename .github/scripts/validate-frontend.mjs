@@ -28,6 +28,7 @@ const requiredIds = [
   "sec-rekap",
   "sec-upload",
   "sec-kualitas",
+  "sec-penyedia",
 ];
 for (const id of requiredIds) {
   assert(html.includes(`id="${id}"`), `Section wajib #${id} hilang dari ${indexPath}.`);
