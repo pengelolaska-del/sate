@@ -149,7 +149,7 @@ export class UploadService {
       jenis_data: jenis,
       nama_file: p.nama_file ?? (jenis === "RUP" ? "data_rup.csv" : "data_realisasi.csv"),
       jumlah_record: Number(p.total_records ?? fallbackCount),
-      uploaded_by: "Admin", uploaded_at: new Date().toISOString(), status: "SUCCESS",
+      uploaded_by: String(p._actor || "Admin").slice(0, 120), uploaded_at: new Date().toISOString(), status: "SUCCESS",
       catatan: "Upload selesai" + (chunks > 1 ? ` (${chunks} chunk)` : ""),
     };
     const cols = Object.keys(row);

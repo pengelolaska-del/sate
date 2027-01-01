@@ -2374,18 +2374,47 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
   <section id="sec-upload" class="section">
     <header class="page-hero"><span class="eyebrow">Kelola Data</span><h1 class="page-title">Upload Data Bulanan</h1><p class="page-sub">Unggah data RUP, Realisasi, dan CSV LPSE per periode bulanan — sumber utama seluruh perhitungan di dashboard ini.</p></header>
 
-    <!-- Token -->
+    <!-- Autentikasi Admin -->
     <div class="upload-card" style="margin-bottom:16px">
       <div class="upload-card-title">
-        <span>Autentikasi Admin</span>
-        <span id="token-badge" class="badge b-gray">Belum login</span>
+        <span>🔐 Autentikasi Admin</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="token-badge" class="badge b-gray">Belum login</span>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-logout-admin" onclick="logoutAdmin()">Keluar</button>
+        </div>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input id="inp-token" type="password" placeholder="Masukkan token admin..."
-          style="border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;font-size:13px;width:280px;outline:none;font-family:inherit;transition:border-color .15s"/>
-        <button class="btn btn-primary" id="btn-verify" onclick="verifyToken()">Verifikasi</button>
-        <span id="token-msg" style="font-size:12px"></span>
+
+      <div id="auth-login-forms">
+        <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" id="auth-tab-email" onclick="switchAuthTab('email')">Login Akun Admin (Disarankan)</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="auth-tab-token" onclick="switchAuthTab('token')">Token Admin (Legacy)</button>
+        </div>
+
+        <div id="auth-pane-email" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="inp-admin-email" type="email" placeholder="Email admin..." autocomplete="username"
+            style="border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;font-size:13px;width:230px;outline:none;font-family:inherit;transition:border-color .15s"
+            onkeydown="if(event.key==='Enter')document.getElementById('inp-admin-password').focus()"/>
+          <input id="inp-admin-password" type="password" placeholder="Password..." autocomplete="current-password"
+            style="border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;font-size:13px;width:200px;outline:none;font-family:inherit;transition:border-color .15s"
+            onkeydown="if(event.key==='Enter')loginAdminAccount()"/>
+          <button type="button" class="btn btn-primary" id="btn-login-email" onclick="loginAdminAccount()">Masuk</button>
+        </div>
+
+        <div id="auth-pane-token" class="hidden" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="inp-token" type="password" placeholder="Masukkan token admin..." autocomplete="off"
+            style="border:1px solid #E2E8F0;border-radius:8px;padding:8px 12px;font-size:13px;width:280px;outline:none;font-family:inherit;transition:border-color .15s"
+            onkeydown="if(event.key==='Enter')verifyToken()"/>
+          <button type="button" class="btn btn-primary" id="btn-verify" onclick="verifyToken()">Verifikasi Token</button>
+        </div>
       </div>
+
+      <div id="auth-active-info" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px">
+        <div style="font-size:12.5px;color:#166534">
+          Login aktif sebagai <b id="auth-active-actor">Admin</b> <span id="auth-active-type" style="font-size:11px;color:#15803D"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="logoutAdmin()">Logout</button>
+      </div>
+      <div id="token-msg" style="font-size:12px;margin-top:8px"></div>
     </div>
 
     <div id="upload-panel" class="hidden">
@@ -2548,6 +2577,50 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
           <span style="font-size:12px;color:#94A3B8">Memuat daftar menu…</span>
         </div>
         <div id="menu-notice-status" style="font-size:11.5px;color:#16A34A;margin-top:6px;height:14px"></div>
+      </div>
+
+      <!-- Keamanan: Kelola Akun Admin & Audit Log -->
+      <div class="grid-2-resp" style="margin-top:16px">
+        <div class="upload-card">
+          <div class="upload-card-title">
+            <span>👤 Kelola Akun Admin (Supabase Auth)</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadAdminUsers()">↻ Refresh</button>
+          </div>
+          <p style="font-size:12px;color:#64748B;margin-bottom:10px">
+            Tambahkan akun email/password admin resmi agar setiap aksi tercatat atas nama masing-masing admin dan tidak bergantung pada token bersama.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <input id="new-admin-nama" type="text" placeholder="Nama lengkap"
+              style="border:1px solid #E2E8F0;border-radius:8px;padding:7px 10px;font-size:12.5px;width:150px;outline:none;font-family:inherit"/>
+            <input id="new-admin-email" type="email" placeholder="email@instansi.go.id"
+              style="border:1px solid #E2E8F0;border-radius:8px;padding:7px 10px;font-size:12.5px;width:190px;outline:none;font-family:inherit"/>
+            <input id="new-admin-pass" type="password" placeholder="Password min 8 karakter"
+              style="border:1px solid #E2E8F0;border-radius:8px;padding:7px 10px;font-size:12.5px;width:170px;outline:none;font-family:inherit"/>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-admin" onclick="createNewAdminUser()">+ Tambah Admin</button>
+          </div>
+          <div class="tbl-scroll" style="max-height:240px">
+            <table class="dt">
+              <thead><tr><th>Email</th><th>Nama</th><th>Status</th><th>Login Terakhir</th><th>Aksi</th></tr></thead>
+              <tbody id="t-admin-users"><tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Memuat daftar admin…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="upload-card">
+          <div class="upload-card-title">
+            <span>🛡 Jejak Audit Keamanan &amp; Perubahan Data</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadAuditLogs()">↻ Refresh</button>
+          </div>
+          <p style="font-size:12px;color:#64748B;margin-bottom:10px">
+            Mencatat login berhasil/gagal, blokir rate-limit, upload data, dan perubahan paket (terbaru di atas).
+          </p>
+          <div class="tbl-scroll" style="max-height:290px">
+            <table class="dt">
+              <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Status</th><th>Target / IP</th></tr></thead>
+              <tbody id="t-audit-logs"><tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Memuat log audit…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -3152,7 +3225,7 @@ const PER_PAGE   = 50;
 // ============================================================
 const S = {
   periodes: [], latestPeriode: '', satkerList: [],
-  adminToken: '', isAdmin: false,
+  adminToken: '', isAdmin: false, adminUser: null, authMode: 'none', refreshToken: '', tokenExpiresAt: 0,
   rupPage: 1, realPage: 1,
   rupF: {}, realF: {},
   efiCharts: {},
@@ -3230,6 +3303,7 @@ const CLIENT_MUTATING_ACTIONS = new Set([
   'manualMatchPaket', 'unmergeAliasPaket', 'splitKontrakGabungan', 'unsplitKontrakGabungan',
   'updateSplitKontrakPagu', 'addManualRUP', 'deleteManualRUP', 'saveGabunganConfig',
   'moveToGabungan', 'restoreFromGabungan', 'clearCache',
+  'createAdminUser', 'toggleAdminUser',
 ]);
 
 const CLIENT_CACHE_PREFIX = 'sate_api_cache:';
@@ -3298,6 +3372,45 @@ function canClientCache(payload, opts) {
   return S.dataVersion !== null;
 }
 
+function saveAdminSessionState() {
+  try {
+    if (!S.isAdmin || !S.adminToken) {
+      sessionStorage.removeItem('sate_admin_session');
+      return;
+    }
+    sessionStorage.setItem('sate_admin_session', JSON.stringify({
+      adminToken: S.adminToken,
+      authMode: S.authMode,
+      refreshToken: S.refreshToken || '',
+      expiresAt: S.tokenExpiresAt || 0,
+      user: S.adminUser || null,
+    }));
+  } catch (_) {}
+}
+
+async function ensureFreshAdminToken() {
+  if (S.authMode !== 'supabase' || !S.refreshToken || !S.tokenExpiresAt) return;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (S.tokenExpiresAt - nowSec > 90) return;
+  try {
+    const resp = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'refreshAdminSession', refresh_token: S.refreshToken }),
+    });
+    const data = await resp.json().catch(() => null);
+    if (data && data.status === 'success' && data.data?.access_token) {
+      S.adminToken = data.data.access_token;
+      S.refreshToken = data.data.refresh_token || S.refreshToken;
+      S.tokenExpiresAt = Number(data.data.expires_at || (nowSec + 3600));
+      S.adminUser = data.data.user || S.adminUser;
+      saveAdminSessionState();
+    } else if (data && data.code === 401) {
+      logoutAdmin(true);
+    }
+  } catch (_) {}
+}
+
 async function api(payload, opts = {}) {
   const cacheable = canClientCache(payload, opts);
   const cacheKey = cacheable ? makeClientCacheKey(payload) : '';
@@ -3316,12 +3429,25 @@ async function api(payload, opts = {}) {
     } catch (_) {}
   }
 
+  const reqPayload = { ...(payload || {}) };
+  if (S.isAdmin && S.adminToken && !reqPayload.token && !['verifyToken','loginAdmin','refreshAdminSession'].includes(reqPayload.action)) {
+    await ensureFreshAdminToken();
+    if (S.adminToken) reqPayload.token = S.adminToken;
+  }
+
+  const headers = { 'Content-Type': 'text/plain' };
+  const authBearer = reqPayload.token && String(reqPayload.token).split('.').length === 3 ? String(reqPayload.token) : '';
+  if (authBearer) {
+    headers['Authorization'] = `Bearer ${authBearer}`;
+    delete reqPayload.token;
+  }
+
   let res;
   try {
     res = await fetch(SCRIPT_URL, {
       method: 'POST',
-      headers: {'Content-Type':'text/plain'},
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(reqPayload),
     });
   } catch(e) {
     throw new Error('Koneksi gagal. Periksa koneksi internet Anda.');
@@ -3414,6 +3540,7 @@ async function init() {
     // Update badge
     document.getElementById('sb-period').textContent = `Periode aktif: ${latest_periode||'—'}`;
     syncUploadPeriode();
+    await restoreAdminSession();
 
     // Muat pengaturan menu mana yang perlu munculkan popup "Masih dalam
     // Pengembangan" (diatur dinamis oleh admin) — HARUS selesai sebelum
@@ -3570,8 +3697,10 @@ function fillSelect(selId, opts, curVal, firstLabel='Semua') {
   const sel = document.getElementById(selId);
   if (!sel) return;
   const saved = curVal !== undefined ? curVal : sel.value;
-  sel.innerHTML = `<option value="">${firstLabel}</option>` +
-    (opts||[]).map(o => `<option value="${o}">${o}</option>`).join('');
+  const list = [...(opts || [])];
+  if (saved && !list.includes(saved)) list.push(saved);
+  sel.innerHTML = `<option value="">${comboEsc(firstLabel)}</option>` +
+    list.map(o => `<option value="${comboEsc(o)}">${comboEsc(o)}</option>`).join('');
   sel.value = saved || '';
 }
 
@@ -4008,11 +4137,17 @@ async function loadEfiExcludeChecklist() {
 }
 
 async function toggleEfiExclude(chkEl) {
+  if (!S.isAdmin) {
+    chkEl.checked = !chkEl.checked;
+    Swal.fire('Perlu Login Admin', 'Untuk mengubah metode yang dikecualikan dari efisiensi, silakan login Admin terlebih dahulu di menu Upload Data.', 'info');
+    return;
+  }
   chkEl.disabled = true;
   const statusEl = document.getElementById('efi-exclude-status');
   const excludedList = [...document.querySelectorAll('.efi-exclude-chk:checked')].map(el => el.value);
   try {
-    await api({ action:'saveEfisiensiExcludeMetode', excluded: excludedList });
+    const res = await api({ action:'saveEfisiensiExcludeMetode', token: S.adminToken, excluded: excludedList });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menyimpan');
     if (statusEl) {
       statusEl.textContent = '✓ Tersimpan';
       setTimeout(() => { if (statusEl.textContent === '✓ Tersimpan') statusEl.textContent = ''; }, 2000);
@@ -4020,7 +4155,7 @@ async function toggleEfiExclude(chkEl) {
     loadEfisiensi(); // refresh KPI/tabel/chart supaya ikut angka exclude terbaru
   } catch (e) {
     chkEl.checked = !chkEl.checked; // batalkan perubahan kalau gagal simpan
-    if (statusEl) statusEl.textContent = '✗ Gagal menyimpan, coba lagi.';
+    if (statusEl) statusEl.textContent = '✗ ' + (e.message || 'Gagal menyimpan, coba lagi.');
   } finally {
     chkEl.disabled = false;
   }
@@ -6326,6 +6461,121 @@ function renderAuditLpseReport(data) {
   }).join('');
 }
 
+function switchAuthTab(tab) {
+  const emailPane = document.getElementById('auth-pane-email');
+  const tokenPane = document.getElementById('auth-pane-token');
+  const emailTab  = document.getElementById('auth-tab-email');
+  const tokenTab  = document.getElementById('auth-tab-token');
+  if (!emailPane || !tokenPane) return;
+  const isEmail = tab !== 'token';
+  emailPane.classList.toggle('hidden', !isEmail);
+  tokenPane.classList.toggle('hidden', isEmail);
+  if (emailTab) emailTab.className = isEmail ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+  if (tokenTab) tokenTab.className = !isEmail ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+}
+
+function applyAdminLoggedInUI(actorLabel, typeLabel) {
+  const badgeEl = document.getElementById('token-badge');
+  if (badgeEl) { badgeEl.className = 'badge b-green'; badgeEl.textContent = 'Admin Aktif'; }
+  document.getElementById('upload-panel')?.classList.remove('hidden');
+  document.getElementById('nav-kualitas')?.classList.remove('hidden');
+  document.getElementById('auth-login-forms')?.classList.add('hidden');
+  document.getElementById('auth-active-info')?.classList.remove('hidden');
+  document.getElementById('btn-logout-admin')?.classList.remove('hidden');
+  const actorEl = document.getElementById('auth-active-actor');
+  const typeEl  = document.getElementById('auth-active-type');
+  if (actorEl) actorEl.textContent = actorLabel || 'Admin';
+  if (typeEl)  typeEl.textContent  = typeLabel ? `(${typeLabel})` : '';
+  syncUploadPeriode();
+  loadLog();
+  loadMenuNoticeAdmin();
+  loadAdminUsers();
+  loadAuditLogs();
+}
+
+function logoutAdmin(silent = false) {
+  S.adminToken = '';
+  S.isAdmin = false;
+  S.adminUser = null;
+  S.authMode = 'none';
+  S.refreshToken = '';
+  S.tokenExpiresAt = 0;
+  saveAdminSessionState();
+  const badgeEl = document.getElementById('token-badge');
+  if (badgeEl) { badgeEl.className = 'badge b-gray'; badgeEl.textContent = 'Belum login'; }
+  document.getElementById('upload-panel')?.classList.add('hidden');
+  document.getElementById('nav-kualitas')?.classList.add('hidden');
+  document.getElementById('auth-login-forms')?.classList.remove('hidden');
+  document.getElementById('auth-active-info')?.classList.add('hidden');
+  document.getElementById('btn-logout-admin')?.classList.add('hidden');
+  const msg = document.getElementById('token-msg');
+  if (msg) msg.innerHTML = silent ? '<span style="color:#D97706">Sesi berakhir, silakan login ulang.</span>' : '';
+  const pwEl = document.getElementById('inp-admin-password');
+  const tkEl = document.getElementById('inp-token');
+  if (pwEl) pwEl.value = '';
+  if (tkEl) tkEl.value = '';
+}
+
+async function restoreAdminSession() {
+  try {
+    const raw = sessionStorage.getItem('sate_admin_session');
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.adminToken) return;
+    S.adminToken = saved.adminToken;
+    S.authMode = saved.authMode || 'token';
+    S.refreshToken = saved.refreshToken || '';
+    S.tokenExpiresAt = Number(saved.expiresAt || 0);
+    S.adminUser = saved.user || null;
+    if (S.authMode === 'supabase') await ensureFreshAdminToken();
+    const res = await api({ action: 'verifyToken', token: S.adminToken });
+    if (res.status === 'success' && res.data?.valid) {
+      S.isAdmin = true;
+      const actor = res.data.actor || S.adminUser?.email || 'Admin';
+      const typeLbl = S.authMode === 'supabase' ? 'Supabase Auth' : 'Token Legacy';
+      applyAdminLoggedInUI(actor, typeLbl);
+    } else {
+      logoutAdmin(true);
+    }
+  } catch (_) {
+    logoutAdmin(true);
+  }
+}
+
+async function loginAdminAccount() {
+  const email = v('inp-admin-email');
+  const password = v('inp-admin-password');
+  const btn = document.getElementById('btn-login-email');
+  const msg = document.getElementById('token-msg');
+  if (!email || !password) {
+    Swal.fire('Error', 'Email dan password wajib diisi.', 'error');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Memeriksa...';
+  try {
+    const res = await api({ action: 'loginAdmin', email, password });
+    if (res.status === 'success' && res.data?.access_token) {
+      S.adminToken = res.data.access_token;
+      S.refreshToken = res.data.refresh_token || '';
+      S.tokenExpiresAt = Number(res.data.expires_at || (Math.floor(Date.now() / 1000) + 3600));
+      S.adminUser = res.data.user || { email };
+      S.authMode = 'supabase';
+      S.isAdmin = true;
+      saveAdminSessionState();
+      if (msg) msg.innerHTML = '<span style="color:#16A34A;font-weight:600">✅ Login berhasil</span>';
+      applyAdminLoggedInUI(`${S.adminUser.nama || email} · ${email}`, 'Supabase Auth');
+    } else {
+      if (msg) msg.innerHTML = `<span style="color:#EF4444">❌ ${comboEsc(res.message || 'Login gagal')}</span>`;
+    }
+  } catch (e) {
+    if (msg) msg.innerHTML = `<span style="color:#EF4444">❌ ${comboEsc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Masuk';
+  }
+}
+
 async function verifyToken() {
   const token=v('inp-token');
   const btn=document.getElementById('btn-verify'), msg=document.getElementById('token-msg');
@@ -6334,19 +6584,110 @@ async function verifyToken() {
   try {
     const res=await api({action:'verifyToken',token});
     if(res.status==='success'&&res.data?.valid){
-      S.adminToken=token; S.isAdmin=true;
+      S.adminToken=token; S.isAdmin=true; S.authMode='token'; S.refreshToken=''; S.tokenExpiresAt=0; S.adminUser=null;
+      saveAdminSessionState();
       msg.innerHTML='<span style="color:#16A34A;font-weight:600">✅ Token valid</span>';
-      document.getElementById('token-badge').className='badge b-green'; document.getElementById('token-badge').textContent='Admin';
-      document.getElementById('upload-panel').classList.remove('hidden');
-      document.getElementById('nav-kualitas').classList.remove('hidden');
       document.getElementById('inp-token').style.borderColor='#86EFAC';
-      syncUploadPeriode(); loadLog(); loadMenuNoticeAdmin();
+      applyAdminLoggedInUI(res.data.actor || 'Admin (Token)', 'Token Legacy');
     } else {
-      msg.innerHTML='<span style="color:#EF4444">❌ Token salah</span>';
+      msg.innerHTML=`<span style="color:#EF4444">❌ ${comboEsc(res.message || 'Token salah')}</span>`;
       document.getElementById('inp-token').style.borderColor='#FCA5A5';
     }
-  } catch(e){ msg.innerHTML=`<span style="color:#EF4444">❌ ${e.message}</span>`; }
-  finally { btn.disabled=false; btn.textContent='Verifikasi'; }
+  } catch(e){ msg.innerHTML=`<span style="color:#EF4444">❌ ${comboEsc(e.message)}</span>`; }
+  finally { btn.disabled=false; btn.textContent='Verifikasi Token'; }
+}
+
+async function loadAdminUsers() {
+  const tbody = document.getElementById('t-admin-users');
+  if (!tbody || !S.isAdmin) return;
+  tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Memuat…</td></tr>`;
+  try {
+    const res = await api({ action: 'listAdminUsers', token: S.adminToken }, { fresh: true });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat daftar admin');
+    const rows = res.data || [];
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Belum ada admin Supabase Auth. Tambahkan di form di atas agar tidak perlu memakai token bersama.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(u => {
+      const last = u.last_login_at ? new Date(u.last_login_at).toLocaleString('id-ID') : 'Belum pernah';
+      const stBdg = u.is_active ? badge('b-green', 'Aktif') : badge('b-red', 'Nonaktif');
+      const btnLbl = u.is_active ? 'Nonaktifkan' : 'Aktifkan';
+      return `<tr>
+        <td class="mono" style="font-size:11.5px">${comboEsc(u.email)}</td>
+        <td style="font-size:12px">${comboEsc(u.nama || '—')}</td>
+        <td>${stBdg}</td>
+        <td style="font-size:11px;color:#64748B;white-space:nowrap">${comboEsc(last)}</td>
+        <td><button type="button" class="btn btn-ghost btn-sm" onclick="toggleAdminUserActive(${Number(u.id)}, ${!u.is_active})">${btnLbl}</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#EF4444;font-size:12px">⚠ ${comboEsc(e.message)}</td></tr>`;
+  }
+}
+
+async function createNewAdminUser() {
+  const nama = v('new-admin-nama'), email = v('new-admin-email'), password = v('new-admin-pass');
+  const btn = document.getElementById('btn-add-admin');
+  if (!email || !password) {
+    Swal.fire('Data kurang', 'Email dan password (min 8 karakter) wajib diisi.', 'warning');
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    const res = await api({ action: 'createAdminUser', token: S.adminToken, nama, email, password });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal menambah admin');
+    Swal.fire('✅ Berhasil', res.message, 'success');
+    document.getElementById('new-admin-nama').value = '';
+    document.getElementById('new-admin-email').value = '';
+    document.getElementById('new-admin-pass').value = '';
+    loadAdminUsers();
+    loadAuditLogs();
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '+ Tambah Admin';
+  }
+}
+
+async function toggleAdminUserActive(id, nextActive) {
+  try {
+    const res = await api({ action: 'toggleAdminUser', token: S.adminToken, id, is_active: nextActive });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal mengubah status admin');
+    Swal.fire('✅ Berhasil', res.message, 'success');
+    loadAdminUsers();
+    loadAuditLogs();
+  } catch (e) {
+    Swal.fire('❌ Error', e.message, 'error');
+  }
+}
+
+async function loadAuditLogs() {
+  const tbody = document.getElementById('t-audit-logs');
+  if (!tbody || !S.isAdmin) return;
+  tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Memuat…</td></tr>`;
+  try {
+    const res = await api({ action: 'listAuditLogs', token: S.adminToken, limit: 60 }, { fresh: true });
+    if (res.status !== 'success') throw new Error(res.message || 'Gagal memuat audit log');
+    const rows = res.data || [];
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94A3B8;font-size:12px">Belum ada catatan audit.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(l => {
+      const waktu = l.created_at ? new Date(l.created_at).toLocaleString('id-ID') : '—';
+      const stCls = l.status === 'SUCCESS' ? 'b-green' : (l.status === 'DENIED' ? 'b-red' : 'b-yellow');
+      return `<tr>
+        <td style="font-size:11px;white-space:nowrap;color:#64748B">${comboEsc(waktu)}</td>
+        <td style="font-size:11.5px;font-weight:600">${comboEsc(l.actor)}</td>
+        <td class="mono" style="font-size:11px;color:#2563EB">${comboEsc(l.action)}</td>
+        <td>${badge(stCls, comboEsc(l.status))}</td>
+        <td style="font-size:11px;color:#475569">${comboEsc(l.target || '—')} <span style="color:#94A3B8">(${comboEsc(l.ip_address || '—')})</span></td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#EF4444;font-size:12px">⚠ ${comboEsc(e.message)}</td></tr>`;
+  }
 }
 
 async function loadLog() {

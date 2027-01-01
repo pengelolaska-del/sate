@@ -8,7 +8,8 @@ import postgres from "https://deno.land/x/postgresjs@v3.4.5/mod.js";
 // ─── Import modules ───────────────────────────────────────────
 import { Api, ApiException } from "./lib/api.ts";
 import { ReportCache } from "./lib/cache.ts";
-import { DashboardAuth } from "./lib/auth.ts";
+import { SecurityService, extractClientIp } from "./lib/security.ts";
+import { DashboardAuth, extractBearerOrPayloadToken } from "./lib/auth.ts";
 import { PeriodeService } from "./services/periode.ts";
 import { UploadService } from "./services/upload.ts";
 import { MatchingService } from "./services/matching.ts";
@@ -27,13 +28,42 @@ const DATABASE_URL = Deno.env.get("SUPABASE_DB_URL")
 
 const sql = postgres(DATABASE_URL, { max: 5 });
 const reportCache = new ReportCache(sql);
+const securitySvc = new SecurityService(sql);
+
+function shouldAuditAction(action: string, p: Record<string, any>): boolean {
+  if (action === "uploadRUP" || action === "uploadRealisasi" || action === "importPaguLpse") {
+    const chunk = Number(p.chunk_index ?? 0);
+    const total = Number(p.total_chunks ?? 1);
+    return chunk === 0 || chunk >= total - 1;
+  }
+  return true;
+}
+
+function summarizeAuditTarget(p: Record<string, any>): string | null {
+  const t = p.periode ?? p.kode_paket ?? p.kode_rup ?? p.email ?? p.nama_file ?? null;
+  return t ? String(t).slice(0, 200) : null;
+}
+
+function summarizeAuditDetail(action: string, p: Record<string, any>, result: any): Record<string, any> | null {
+  const out: Record<string, any> = {};
+  if (p.periode) out.periode = p.periode;
+  if (p.kode_paket) out.kode_paket = p.kode_paket;
+  if (p.kode_rup) out.kode_rup = p.kode_rup;
+  if (p.email) out.email = p.email;
+  if (p.nama_file) out.nama_file = p.nama_file;
+  if (p.total_chunks && Number(p.total_chunks) > 1) {
+    out.chunk = `${Number(p.chunk_index ?? 0) + 1}/${p.total_chunks}`;
+  }
+  if (result?.message) out.message = String(result.message).slice(0, 200);
+  if (Object.keys(out).length === 0) out.action = action;
+  return out;
+}
 
 // ─── Action registry ──────────────────────────────────────────
 // [handlerFn, requiresAdmin]
 type ActionEntry = [(p: Record<string, any>) => Promise<any>, boolean];
 
-function buildActions(sql: any): Record<string, ActionEntry> {
-  const auth = new DashboardAuth();
+function buildActions(sql: any, auth: DashboardAuth): Record<string, ActionEntry> {
   const periodes = new PeriodeService(sql);
   const matchingSvc = new MatchingService(sql);
   const uploadSvc = new UploadService(sql, matchingSvc);
@@ -46,8 +76,14 @@ function buildActions(sql: any): Record<string, ActionEntry> {
   const manualData = new ManualDataService(sql, matchingSvc);
 
   return {
-    verifyToken:        [p => auth.verify(p),                    false],
-    clearCache:         [async () => { const v = await reportCache.invalidate(); return Api.ok({ data_version: v }, "Cache berhasil dibersihkan."); }, true],
+    verifyToken:         [p => auth.verify(p),                    false],
+    loginAdmin:          [p => auth.loginAdmin(p),                false],
+    refreshAdminSession: [p => auth.refreshAdminSession(p),       false],
+    listAuditLogs:       [p => securitySvc.listAuditLogs(p),      true],
+    listAdminUsers:      [p => securitySvc.listAdminUsers(p),     true],
+    createAdminUser:     [p => securitySvc.createAdminUser(p),    true],
+    toggleAdminUser:     [p => securitySvc.toggleAdminUser(p),    true],
+    clearCache:          [async () => { const v = await reportCache.invalidate(); return Api.ok({ data_version: v }, "Cache berhasil dibersihkan."); }, true],
     listPeriode:        [p => periodes.listPeriode(p),           false],
     getUploadLog:       [p => periodes.getUploadLog(p),          false],
     deletePeriode:      [p => periodes.deletePeriode(p),         true],
@@ -136,8 +172,20 @@ serve(async (req: Request) => {
     const text = await req.text();
     const payload = JSON.parse(text);
     const action = String(payload.action ?? "");
+    const clientIp = extractClientIp(req);
+    const bearerOrToken = extractBearerOrPayloadToken(req, payload);
 
-    const actions = buildActions(sql);
+    // Strip any client-supplied internal fields before auth
+    delete payload._actor;
+    delete payload._actor_type;
+    delete payload._ip;
+    delete payload._bearer_token;
+    payload._ip = clientIp;
+    if (bearerOrToken) payload._bearer_token = bearerOrToken;
+
+    await securitySvc.ensureSchema();
+    const authSvc = new DashboardAuth(sql, securitySvc);
+    const actions = buildActions(sql, authSvc);
     const entry = actions[action];
 
     if (!entry) {
@@ -149,11 +197,25 @@ serve(async (req: Request) => {
 
     const [handler, adminOnly] = entry;
 
-    if (adminOnly && !DashboardAuth.check(payload.token ?? null)) {
-      return new Response(
-        JSON.stringify(Api.error("Token tidak valid.", 401)),
-        { status: 200, headers: CORS_HEADERS },
-      );
+    if (adminOnly) {
+      const authCtx = await authSvc.authenticate(bearerOrToken, clientIp);
+      if (!authCtx.ok) {
+        await securitySvc.logAudit({
+          actor: authCtx.actor,
+          actorType: authCtx.actorType,
+          action,
+          status: "DENIED",
+          target: summarizeAuditTarget(payload),
+          ip: clientIp,
+          detail: { reason: authCtx.reason },
+        });
+        return new Response(
+          JSON.stringify(Api.error(authCtx.reason ?? "Token tidak valid.", authCtx.code ?? 401)),
+          { status: 200, headers: CORS_HEADERS },
+        );
+      }
+      payload._actor = authCtx.actor;
+      payload._actor_type = authCtx.actorType;
     }
 
     if (reportCache.isCacheable(action, payload)) {
@@ -188,6 +250,17 @@ serve(async (req: Request) => {
     }
 
     const result = await handler(payload);
+    if (adminOnly && shouldAuditAction(action, payload)) {
+      await securitySvc.logAudit({
+        actor: String(payload._actor ?? "Admin"),
+        actorType: String(payload._actor_type ?? "unknown"),
+        action,
+        status: result?.status === "success" ? "SUCCESS" : "ERROR",
+        target: summarizeAuditTarget(payload),
+        ip: clientIp,
+        detail: summarizeAuditDetail(action, payload, result),
+      });
+    }
     const dataVersion = reportCache.shouldInvalidate(action, payload, result)
       ? await reportCache.invalidate()
       : await reportCache.getVersion();

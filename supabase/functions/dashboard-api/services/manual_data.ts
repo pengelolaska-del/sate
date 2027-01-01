@@ -24,16 +24,17 @@ export class ManualDataService {
     if (!kode_paket) throw new ApiException("kode_paket wajib diisi.");
     if (pagu <= 0) throw new ApiException("Pagu harus lebih dari 0.");
 
+    const actor = String(p._actor || "Admin").slice(0, 120);
     const existing = await this.sql`SELECT id FROM manual_pagu WHERE kode_paket = ${kode_paket}`;
     if (existing.length > 0) {
       await this.sql`UPDATE manual_pagu
-        SET pagu = ${pagu}, keterangan = ${keterangan}, updated_by = ${"Admin"}, updated_at = NOW()
+        SET pagu = ${pagu}, keterangan = ${keterangan}, updated_by = ${actor}, updated_at = NOW()
         WHERE kode_paket = ${kode_paket}`;
     } else {
       await this.sql.unsafe(
         `INSERT INTO manual_pagu (kode_paket, pagu, keterangan, updated_by, updated_at)
          VALUES ($1, $2, $3, $4, NOW())`,
-        [kode_paket, pagu, keterangan, "Admin"]
+        [kode_paket, pagu, keterangan, actor]
       );
     }
     return Api.ok({ kode_paket, pagu }, "Pagu manual berhasil disimpan.");

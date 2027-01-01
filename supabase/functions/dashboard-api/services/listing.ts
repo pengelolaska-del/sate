@@ -216,21 +216,30 @@ export class ListingService {
       return row;
     });
 
-    // Enums from filtered data
+    // Enums dari seluruh data pada periode/tahun aktif (bukan dari hasil filter),
+    // agar opsi dropdown tidak hilang saat satu filter dipilih.
     const enumQuery = async (col: string) => {
       const rows = await this.sql.unsafe(
-        `SELECT DISTINCT ${col} FROM realisasi_records WHERE ${where} AND ${col} IS NOT NULL AND ${col} <> '' ORDER BY ${col}`, params);
+        `SELECT DISTINCT ${col} FROM realisasi_records WHERE periode = ANY($1) AND ${col} IS NOT NULL AND ${col} <> '' ORDER BY ${col}`,
+        [periodes],
+      );
       return rows.map((r: any) => r[col]);
     };
     const satkerEnumRows = await this.sql.unsafe(
-      `SELECT kode_satker AS k, MIN(nama_satker) AS n FROM realisasi_records WHERE ${where} GROUP BY kode_satker ORDER BY MIN(nama_satker)`, params);
+      `SELECT kode_satker AS k, MIN(nama_satker) AS n FROM realisasi_records WHERE periode = ANY($1) GROUP BY kode_satker ORDER BY MIN(nama_satker)`,
+      [periodes],
+    );
+    const rawTransaksi = await enumQuery("sumber_transaksi");
+    const transaksiEnums = rawTransaksi.includes("Seleksi") && !rawTransaksi.includes("Tender")
+      ? [...rawTransaksi, "Tender"].sort()
+      : rawTransaksi;
 
     return Api.ok({
       total, total_nilai: totalNilai, page, per_page: perPage,
       total_pages: Math.ceil(total / perPage),
       items: mappedItems,
       enums: {
-        transaksi: await enumQuery("sumber_transaksi"),
+        transaksi: transaksiEnums,
         sumber: await enumQuery("sumber_dana"),
         status: await enumQuery("status_paket"),
         metode: await enumQuery("metode_pengadaan"),

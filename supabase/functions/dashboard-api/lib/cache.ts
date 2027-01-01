@@ -57,7 +57,7 @@ const MUTATING_ACTIONS = new Set([
 
 const MAX_CACHE_BYTES = 2_000_000;
 const PAGED_ACTIONS = new Set(["listSandingan", "listRUP", "listRealisasi", "listEfisiensiDetail", "detailPaket"]);
-const STRIP_KEYS = new Set(["token", "no_cache", "force_refresh", "client_version"]);
+const STRIP_KEYS = new Set(["token", "access_token", "no_cache", "force_refresh", "client_version", "_ip", "_bearer_token", "_actor", "_actor_type"]);
 
 function canonicalize(val: unknown): unknown {
   if (val === null || val === undefined) return undefined;
@@ -194,7 +194,7 @@ export class ReportCache {
   private async makeKey(action: string, payload: Record<string, any>): Promise<string> {
     const clean = canonicalize({ ...payload, action });
     const hex = await sha256Hex(JSON.stringify(clean));
-    return `${action}:${hex.slice(0, 32)}`;
+    return `${action}:v2:${hex.slice(0, 32)}`;
   }
 
   async get(action: string, payload: Record<string, any>): Promise<{ hit: boolean; version: number; value?: any }> {
