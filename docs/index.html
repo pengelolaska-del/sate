@@ -2066,7 +2066,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     <div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#475569;text-transform:uppercase;margin:8px 0 6px">
       Realisasi Aktual (Sesuai Menu Realisasi)
     </div>
-    <div class="kpi-grid-2" id="sand-real-kpi" style="margin-bottom:14px">
+    <div class="grid-2-resp" id="sand-real-kpi" style="margin-bottom:14px">
       <div class="scard" style="border-top:3px solid #2563EB">
         <div class="scard-label">Jumlah Transaksi Realisasi</div>
         <div class="scard-value" id="sand-real-kpi-tx">—</div>
@@ -8199,6 +8199,9 @@ async function loadSandingan(page=1) {
     SAND.totalPages = d.total_pages || 1;
     SAND.autoSeparateGabungan = !!d.auto_separate_gabungan;
 
+    // ── KPI summary ──
+    const st = d.summary || {};
+
     // ── KPI Realisasi Aktual (Sesuai Menu Realisasi) ──
     const realTxAll = Number(st.realisasi_total_transaksi ?? ((st.transaksi_total || 0) + (st.transaksi_dipisah || 0)));
     const realKontrakAll = Number(st.realisasi_total_kontrak ?? ((st.total_kontrak_semua ?? st.total_kontrak ?? 0) + (st.kontrak_dipisah || 0)));
@@ -8217,8 +8220,6 @@ async function loadSandingan(page=1) {
       realKonSubEl.textContent = `Periode: ${bulan ? tahun + '-' + bulan : tahun}` + (f.sumber_transaksi ? ` · Sumber Transaksi: ${f.sumber_transaksi}` : '');
     }
 
-    // ── KPI summary ──
-    const st = d.summary || {};
     updateGabunganIndicators(
       SAND.autoSeparateGabungan,
       st.total_dipisah || 0,
