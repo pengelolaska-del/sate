@@ -35,7 +35,13 @@ export function sumberTransaksiMatch(rowValue: string | null, filter: string | n
 export function sumberTransaksiRowMatches(row: Record<string, any>, filter: string | null): boolean {
   if (!filter) return true;
   if (row.ada_realisasi) {
-    return sumberTransaksiMatch(row.sumber_transaksi ?? null, filter);
+    if (sumberTransaksiMatch(row.sumber_transaksi ?? null, filter)) return true;
+    if (Array.isArray(row.realisasi_list)) {
+      return row.realisasi_list.some((x: any) =>
+        x?.sumber_transaksi && sumberTransaksiMatch(x.sumber_transaksi, filter)
+      );
+    }
+    return false;
   }
   const group = GABUNGAN[filter];
   return group != null && group.includes(row.metode_pengadaan_rup ?? "");

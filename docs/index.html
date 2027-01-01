@@ -2050,7 +2050,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <div id="sand-gabungan-notice-text" style="line-height:1.5"></div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <a href="#gabungan" onclick="loadSection('gabungan');return false" class="btn" style="font-size:11px;padding:4px 11px;background:#3730A3;color:#fff;text-decoration:none;border-radius:7px;font-weight:700">🔗 Lihat Menu Paket Gabungan</a>
+          <a href="#gabungan" onclick="openGabunganFromSandingan();return false" class="btn" style="font-size:11px;padding:4px 11px;background:#3730A3;color:#fff;text-decoration:none;border-radius:7px;font-weight:700">🔗 Lihat Menu Paket Gabungan</a>
           <button type="button" id="sand-gab-notice-toggle-btn" class="btn btn-ghost" style="font-size:11px;padding:4px 10px;border:1px solid #C7D2FE" onclick="toggleAutoSeparateFromSandingan()">Nonaktifkan Pemisahan Otomatis</button>
         </div>
       </div>
@@ -2064,6 +2064,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
         <div class="sand-scard-pct" id="sand-kpi-pagu">—</div>
         <div id="sand-kpi-unmatched-note" style="display:none;font-size:10px;color:#9A3412;margin-top:2px">⚠ + <span id="sand-kpi-unmatched-n">0</span> transaksi realisasi belum match ke RUP (di luar angka ini)</div>
         <div style="font-size:10px;color:#64748B;margin-top:2px" title="Total baris di menu Realisasi utk periode yg sama — 1 paket RUP bisa mewakili banyak transaksi (lihat badge 🔗 di tabel), jadi angka ini bisa lebih besar dari Total Paket RUP di atas.">🔗 <span id="sand-kpi-transaksi-total">0</span> transaksi realisasi (sesuai menu Realisasi)</div>
+        <div id="sand-kpi-transaksi-rekon" style="display:none;font-size:10px;color:#4338CA;margin-top:2px"></div>
       </div>
       <div class="sand-scard done">
         <div class="sand-scard-lbl">✅ Sudah Dilaksanakan</div>
@@ -2272,6 +2273,12 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <option>Seleksi</option>
               <option>Swakelola</option>
               <option>Dikecualikan</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label>Sumber Transaksi</label>
+            <select id="gab-transaksi" onchange="applyGab()">
+              <option value="">Semua</option>
             </select>
           </div>
           <div class="fld">
@@ -3655,7 +3662,7 @@ document.getElementById('g-tahun').addEventListener('change', () => onPeriodChan
 document.getElementById('g-bulan').addEventListener('change', () => onPeriodChange('bulan'));
 
 function onPeriodChange(source='bulan') {
-  ['sand-sumber','sand-transaksi'].forEach(id => {
+  ['sand-sumber','sand-transaksi','gab-transaksi'].forEach(id => {
     const el = document.getElementById(id);
     if (el) delete el.dataset.enumsLoaded;
   });
@@ -8054,15 +8061,20 @@ async function gotoGabungan(f = {}) {
   COMBO_APPLIED['gab-satker'] = '';
   ['gab-status-pisah','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ensureSelectOption('gab-metode', f.metode || '');
+  ensureSelectOption('gab-transaksi', f.transaksi || '');
   GAB.f = {
     kode_satker: '',
     gab_status_pisah: '',
     metode_pengadaan: f.metode || '',
+    sumber_transaksi: f.transaksi || '',
     search: '',
   };
   await loadGabungan(1);
   document.getElementById('sec-gabungan')?.scrollIntoView({ behavior:'smooth' });
 }
+const openGabunganFromSandingan = () => (SAND.f?.sumber_transaksi || SAND.f?.metode_pengadaan)
+  ? gotoGabungan({ transaksi: SAND.f.sumber_transaksi || '', metode: SAND.f.metode_pengadaan || '' })
+  : loadSection('gabungan');
 const filterSandGabungan = (metode) => GAB.autoSeparate
   ? gotoGabungan({ metode })
   : gotoSandingan({ metode, hanya_gabungan: true });
@@ -8140,7 +8152,9 @@ async function loadSandingan(page=1) {
       st.total_dipisah || 0,
       st.total_gabungan_valid || 0,
       st.total_dipisah_global ?? st.total_dipisah ?? 0,
-      st.total_gabungan_valid_global ?? st.total_gabungan_valid ?? 0
+      st.total_gabungan_valid_global ?? st.total_gabungan_valid ?? 0,
+      st.transaksi_dipisah || 0,
+      st.kontrak_dipisah || 0
     );
     // "Total Paket RUP" HARUS pakai total_paket_rup (murni dari data RUP),
     // BUKAN d.total — d.total termasuk baris "orphan" (transaksi realisasi
@@ -8173,6 +8187,18 @@ async function loadSandingan(page=1) {
     document.getElementById('sand-kpi-selesai-tx').textContent  = fmt(st.transaksi_selesai || 0);
     document.getElementById('sand-kpi-berjalan-tx').textContent = fmt(st.transaksi_berjalan || 0);
     document.getElementById('sand-kpi-transaksi-total').textContent = fmt(st.transaksi_total || 0);
+    const rekonEl = document.getElementById('sand-kpi-transaksi-rekon');
+    if (rekonEl) {
+      const txDip = Number(st.transaksi_dipisah || 0);
+      if (txDip > 0 && SAND.f?.sumber_transaksi) {
+        const txAll = Number(st.transaksi_total || 0) + txDip;
+        const kontrakAll = Number(st.total_kontrak || 0) + Number(st.kontrak_dipisah || 0);
+        rekonEl.style.display = 'block';
+        rekonEl.innerHTML = `+ <b>${fmt(txDip)}</b> transaksi di <a href="#gabungan" onclick="openGabunganFromSandingan();return false" style="color:#4338CA;font-weight:700;text-decoration:underline">Paket Gabungan</a> = Total <b>${fmt(txAll)}</b> transaksi (${IDRf(kontrakAll)}, sesuai Realisasi)`;
+      } else {
+        rekonEl.style.display = 'none';
+      }
+    }
 
     // Penyebut = paket RUP + transaksi belum match RUP (Selesai + Berjalan + Belum + Batal = 100%)
     const totalRup = st.total_paket_semua || st.total_paket_rup || 0;
@@ -8373,7 +8399,7 @@ async function loadSandingan(page=1) {
                  <div style="margin-top:4px;padding-left:2px;border-left:2px solid #E0E7FF">
                    ${r.realisasi_list.map(x => `
                      <div style="margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed #E2E8F0;font-size:10.5px">
-                       <div style="font-weight:600;color:#1E293B">${String(x.nama_penyedia||'—').slice(0,40)}</div>
+                       <div style="font-weight:600;color:#1E293B">${String(x.nama_penyedia||'—').slice(0,40)}${x.sumber_transaksi ? ` <span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;margin-left:4px">${comboEsc(x.sumber_transaksi)}</span>` : ''}</div>
                        <div style="color:#64748B">${sandStatusBadge({status_realisasi:x.status_realisasi, ada_realisasi:true})} · <span class="mono" style="color:#15803D;font-weight:600">${IDRf(x.nilai_kontrak||0)}</span></div>
                        <div style="color:#94A3B8;font-family:monospace;font-size:9.5px;margin-top:1px">${x.kode_paket||''}</div>
                        ${S.isAdmin && x.periode
@@ -8437,7 +8463,7 @@ const GAB = {
   f: {},
 };
 
-function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0, totalDipisahGlobal = null, totalGabValidGlobal = null) {
+function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0, totalDipisahGlobal = null, totalGabValidGlobal = null, transaksiDipisah = 0, kontrakDipisah = 0) {
   GAB.autoSeparate = !!autoSep;
   const gDipisah = totalDipisahGlobal !== null ? totalDipisahGlobal : totalDipisah;
   const gGabValid = totalGabValidGlobal !== null ? totalGabValidGlobal : totalGabValid;
@@ -8480,9 +8506,12 @@ function updateGabunganIndicators(autoSep, totalDipisah = 0, totalGabValid = 0, 
   if (notice && noticeText) {
     if (gDipisah > 0 || GAB.autoSeparate) {
       notice.style.display = '';
+      const extraFilterInfo = transaksiDipisah > 0
+        ? ` (${fmt(totalDipisah)} paket / <b>${fmt(transaksiDipisah)} transaksi</b>${kontrakDipisah > 0 ? ' senilai <b>' + IDRf(kontrakDipisah) + '</b>' : ''} pada filter aktif saat ini)`
+        : ` (${fmt(totalDipisah)} pada filter aktif saat ini)`;
       const infoJumlah = totalDipisah === gDipisah
         ? `Sebanyak <b>${fmt(gDipisah)}</b> paket penggabungan multi-kontrak dipisahkan ke menu <b>Paket Gabungan</b> agar data efisiensi valid pada Sandingan RUP &amp; Rekap tetap bersih.`
-        : `Sebanyak <b>${fmt(gDipisah)}</b> paket penggabungan multi-kontrak pada periode ini dipisahkan ke menu <b>Paket Gabungan</b> (${fmt(totalDipisah)} pada filter aktif saat ini).`;
+        : `Sebanyak <b>${fmt(gDipisah)}</b> paket penggabungan multi-kontrak pada periode ini dipisahkan ke menu <b>Paket Gabungan</b>${extraFilterInfo}.`;
       noticeText.innerHTML = GAB.autoSeparate
         ? `🔗 <b>Mode Pemisahan Otomatis Aktif:</b> ${infoJumlah}`
         : `🔗 ${infoJumlah}`;
@@ -8614,13 +8643,14 @@ function applyGab() {
     kode_satker: v('gab-satker'),
     gab_status_pisah: v('gab-status-pisah'),
     metode_pengadaan: v('gab-metode'),
+    sumber_transaksi: v('gab-transaksi'),
     search: v('gab-search'),
   };
   loadGabungan(1);
 }
 function resetGab() {
   comboClear('gab-satker');
-  ['gab-status-pisah','gab-metode','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['gab-status-pisah','gab-metode','gab-transaksi','gab-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   GAB.f = {};
   loadGabungan(1);
 }
@@ -8653,6 +8683,7 @@ async function loadGabungan(page=1) {
       gabungan_mode: 'only',
       gab_status_pisah: f.gab_status_pisah || undefined,
       metode_pengadaan: f.metode_pengadaan || undefined,
+      sumber_transaksi: f.sumber_transaksi || undefined,
       kode_satker: f.kode_satker || undefined,
       search: f.search || undefined,
       page,
@@ -8682,6 +8713,12 @@ async function loadGabungan(page=1) {
 
     if (d.enums?.satker && !COMBO_DATA['gab-satker']) {
       fillSatker('gab-satker', d.enums.satker, f.kode_satker);
+    }
+    const gabTrxSel = document.getElementById('gab-transaksi');
+    if (d.enums?.sumber_transaksi && gabTrxSel && gabTrxSel.dataset.enumsLoaded !== '1') {
+      fillSelect('gab-transaksi', d.enums.sumber_transaksi, f.sumber_transaksi, 'Semua');
+      if (f.sumber_transaksi) ensureSelectOption('gab-transaksi', f.sumber_transaksi);
+      gabTrxSel.dataset.enumsLoaded = '1';
     }
 
     const from = (page - 1) * GAB.perPage + 1;
@@ -8766,7 +8803,7 @@ async function loadGabungan(page=1) {
                  <div style="margin-top:4px;padding-left:4px;border-left:2px solid #E0E7FF">
                    ${rlist.map(x => `
                      <div style="margin-bottom:5px;padding-bottom:5px;border-bottom:1px dashed #E2E8F0;font-size:10.5px">
-                       <div style="font-weight:600;color:#1E293B">${String(x.nama_penyedia||'—').slice(0,42)}</div>
+                       <div style="font-weight:600;color:#1E293B">${String(x.nama_penyedia||'—').slice(0,42)}${x.sumber_transaksi ? ` <span style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;margin-left:4px">${comboEsc(x.sumber_transaksi)}</span>` : ''}</div>
                        <div style="color:#64748B">${sandStatusBadge({status_realisasi:x.status_realisasi, ada_realisasi:true})} · <span class="mono" style="color:#15803D;font-weight:600">${IDRf(x.nilai_kontrak||0)}</span></div>
                        <div style="color:#94A3B8;font-family:monospace;font-size:9.5px;margin-top:1px">${x.kode_paket||''}</div>
                        ${S.isAdmin && x.periode

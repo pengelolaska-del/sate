@@ -254,6 +254,7 @@ export class EfisiensiRowsService {
         realisasi_list: lite ? null : group.map(r => ({
           kode_paket: r.kode_paket, nama_penyedia: r.nama_penyedia,
           nilai_kontrak: r.nilai_kontrak, status_realisasi: r.status_realisasi,
+          sumber_transaksi: r.sumber_transaksi ?? "", metode_pengadaan: r.metode_pengadaan ?? "",
           nama_paket_realisasi: r.nama_paket_realisasi, periode: r.periode,
           kode_satker: r.kode_satker, nama_satker: r.nama_satker,
         })),
