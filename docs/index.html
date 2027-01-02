@@ -419,6 +419,13 @@ table.dt.rk-dt tr.rk-total-row td{
 }
 .rk-pill-rup{background:#DBEAFE;color:#1D4ED8;border:1px solid #BFDBFE}
 .rk-pill-sand{background:#DCFCE7;color:#15803D;border:1px solid #BBF7D0}
+.rk-copy-btn{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:7px;
+  font-size:11px;font-weight:700;cursor:pointer;border:1px solid #CBD5E1;
+  background:#FFFFFF;color:#1E3A5F;transition:all .15s;white-space:nowrap;
+}
+.rk-copy-btn:hover{background:#EFF6FF;border-color:#93C5FD;color:#1D4ED8}
+.rk-copy-btn.copied{background:#DCFCE7;border-color:#86EFAC;color:#15803D}
 .btn-edit-status{
   display:inline-flex;align-items:center;justify-content:center;
   width:22px;height:22px;margin-left:6px;border-radius:6px;border:1px solid #E2E8F0;
@@ -1745,7 +1752,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
         <div class="tbl-wrap">
           <div class="tbl-topbar">
             <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Cara Pengadaan</span>
-            <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+              <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+            </div>
           </div>
           <div class="tbl-scroll">
             <table class="dt rk-dt">
@@ -1762,7 +1772,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
         <div class="tbl-wrap">
           <div class="tbl-topbar">
             <span class="tbl-topbar-info" style="font-weight:700;color:#065F46">Realisasi Aktual</span>
-            <span class="rk-source-pill" style="background:#DCFCE7;color:#15803D">Sesuai Menu Realisasi &amp; Sandingan</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="rk-source-pill" style="background:#DCFCE7;color:#15803D">Sesuai Menu Realisasi &amp; Sandingan</span>
+              <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+            </div>
           </div>
           <div class="tbl-scroll">
             <table class="dt rk-dt">
@@ -1779,7 +1792,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       <div class="tbl-wrap">
         <div class="tbl-topbar">
           <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian per Jenis Pengadaan</span>
-          <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="rk-source-pill rk-pill-rup">Sesuai Menu RUP</span>
+            <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+          </div>
         </div>
         <div class="tbl-scroll">
           <table class="dt rk-dt">
@@ -1798,7 +1814,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     <div class="tbl-wrap">
       <div class="tbl-topbar">
         <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian Anggaran sesuai Jenis Pengadaan</span>
-        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+          <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+        </div>
       </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
@@ -1827,7 +1846,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     <div class="tbl-wrap" style="margin-top:16px">
       <div class="tbl-topbar">
         <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian sesuai Metode Pemilihan</span>
-        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+          <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+        </div>
       </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
@@ -1855,7 +1877,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     <div class="tbl-wrap" style="margin-top:16px">
       <div class="tbl-topbar">
         <span class="tbl-topbar-info" style="font-weight:700;color:#1E3A5F">Rincian Berdasarkan Sumber Transaksi</span>
-        <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="rk-source-pill rk-pill-sand">Sinkron Sandingan RUP</span>
+          <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+        </div>
       </div>
       <div id="rk-transaksi-belum-note" style="display:none;padding:10px 14px;font-size:12px;color:#9A3412;background:#FFF7ED;border-bottom:1px solid #FED7AA">
         ⏳ <a href="#sandingan" id="rk-transaksi-belum-jml" style="color:inherit;font-weight:700" onclick="filterSandByTransaksi('','Belum Berproses');return false" title="Klik untuk lihat semua paket yang belum berproses">0</a>
@@ -1901,7 +1926,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     <!-- d) Paket sedang berjalan (non-tender) -->
     <div class="group-title">Paket Sedang Berjalan (Non-Tender / Transaksional)</div>
     <div class="tbl-wrap">
-      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-berjalan-info" style="font-weight:700;color:#1E3A5F">Progres Realisasi Pengadaan Langsung/Non-Tender</span></div>
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" id="rk-berjalan-info" style="font-weight:700;color:#1E3A5F">Progres Realisasi Pengadaan Langsung/Non-Tender</span>
+        <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+      </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
           <thead><tr><th style="width:42px">No</th><th>OPD</th><th>Paket Pekerjaan</th><th>Metode</th><th>Proses/Tahap</th></tr></thead>
@@ -1916,7 +1944,10 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
       Basis: <b>Sumber Transaksi = Tender</b> pada data realisasi — konsisten dengan menu Sandingan RUP saat difilter Sumber Transaksi "Tender".
     </p>
     <div class="tbl-wrap" style="margin-bottom:24px">
-      <div class="tbl-topbar"><span class="tbl-topbar-info" id="rk-tender-info" style="font-weight:700;color:#1E3A5F">Daftar paket tender selesai</span></div>
+      <div class="tbl-topbar">
+        <span class="tbl-topbar-info" id="rk-tender-info" style="font-weight:700;color:#1E3A5F">Daftar paket tender selesai</span>
+        <button type="button" class="rk-copy-btn" onclick="copyRekapTableForWord(this)" title="Salin tabel berformat rapi untuk di-paste ke Microsoft Word">📋 Copy Tabel</button>
+      </div>
       <div class="tbl-scroll">
         <table class="dt rk-dt">
           <thead><tr><th style="width:42px">No</th><th>OPD</th><th>Nama Paket</th><th class="text-right">Pagu RUP</th><th class="text-right">Realisasi</th><th class="text-right">Efisiensi</th><th>Pemenang</th></tr></thead>
@@ -7263,6 +7294,159 @@ function printHtmlTable(title, subtitle, tableHtml) {
   const cleanup = () => { document.body.classList.remove('printing-report'); window.removeEventListener('afterprint', cleanup); };
   window.addEventListener('afterprint', cleanup);
   setTimeout(() => window.print(), 50);
+}
+
+async function copyRekapTableForWord(btn) {
+  const wrap = btn?.closest('.tbl-wrap');
+  const tbl = wrap?.querySelector('table');
+  if (!tbl) return;
+  if (tbl.querySelector('.empty-state')) {
+    Swal.fire({ icon: 'info', title: 'Data belum tersedia', text: 'Tunggu data selesai dimuat atau pilih periode yang memiliki data.' });
+    return;
+  }
+
+  const titleEl = wrap.querySelector('.tbl-topbar-info');
+  const titleText = (titleEl?.textContent || 'Tabel Rekap').trim();
+  const tahun = v('g-tahun'), bulan = v('g-bulan');
+  const periodeTxt = bulan ? periodeLabel(`${tahun}-${bulan}`) : `Tahun ${tahun}`;
+
+  const clone = tbl.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.removeAttribute('class');
+  clone.setAttribute('border', '1');
+  clone.setAttribute('cellspacing', '0');
+  clone.setAttribute('cellpadding', '5');
+  clone.setAttribute('style', 'border-collapse:collapse;width:100%;font-family:Calibri,Arial,sans-serif;font-size:9.5pt;color:#0F172A;border:1px solid #94A3B8;');
+
+  // Bersihkan progress bar visual agar tersisa teks persentase saja saat paste di Word
+  clone.querySelectorAll('div').forEach(d => {
+    const st = d.getAttribute('style') || '';
+    if (st.includes('border-radius:99px') && st.includes('overflow:hidden')) d.remove();
+  });
+
+  // Ganti <a> menjadi <span> agar tidak muncul garis bawah hyperlink biru di Word
+  clone.querySelectorAll('a').forEach(a => {
+    const sp = document.createElement('span');
+    sp.textContent = (a.textContent || '').replace(/\u200B/g, '').replace(/\u00A0/g, ' ').trim();
+    a.replaceWith(sp);
+  });
+
+  const cleanText = el => (el.textContent || '').replace(/\u200B/g, '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // Format header untuk Microsoft Word
+  const headRows = Array.from(clone.querySelectorAll('thead tr'));
+  headRows.forEach((tr, rIdx) => {
+    const isTopGroup = headRows.length > 1 && rIdx === 0;
+    Array.from(tr.children).forEach(th => {
+      const cls = th.className || '';
+      let bg = '#1E3A5F';
+      let fg = '#FFFFFF';
+      if (isTopGroup) {
+        if (cls.includes('rk-grp-status')) bg = '#14532D';
+        else if (cls.includes('rk-grp-efi')) bg = '#172554';
+        else bg = '#0F1C2E';
+      } else if (headRows.length > 1) {
+        bg = '#E2E8F0';
+        fg = '#0F172A';
+      }
+      const align = isTopGroup || cls.includes('text-center') ? 'center' : (cls.includes('text-right') ? 'right' : 'left');
+      th.removeAttribute('class');
+      th.setAttribute('style', `background-color:${bg};color:${fg};font-weight:bold;text-align:${align};border:1px solid #94A3B8;padding:5px 7px;font-size:9pt;white-space:nowrap;`);
+    });
+  });
+
+  // Format isi & baris total + kumpulkan TSV fallback
+  const tsvLines = [];
+  clone.querySelectorAll('tr').forEach((tr, rowIdx) => {
+    const cells = Array.from(tr.children);
+    const inBody = tr.closest('tbody') !== null;
+    const isTotal = tr.classList.contains('rk-total-row');
+    tr.removeAttribute('class');
+    const tsvCols = [];
+
+    cells.forEach((cell, cIdx) => {
+      // Hilangkan zero-width space pada angka Rupiah
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        node.nodeValue = node.nodeValue.replace(/\u200B/g, '').replace(/\u00A0/g, ' ');
+      }
+      tsvCols.push(cleanText(cell));
+
+      if (!inBody) return;
+      const cls = cell.className || '';
+      const align = cls.includes('text-right')
+        ? 'right'
+        : (cls.includes('text-center') || cIdx === 0 ? 'center' : 'left');
+      const sepLeft = cls.includes('rk-col-sep') ? 'border-left:2px solid #64748B;' : '';
+      const bg = isTotal ? '#E2E8F0' : (rowIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF');
+      const fw = isTotal ? 'font-weight:bold;' : '';
+      const nowrap = cls.includes('mono') || cls.includes('text-right') ? 'white-space:nowrap;' : '';
+      cell.removeAttribute('class');
+      cell.setAttribute('style', `background-color:${bg};color:#0F172A;${fw}text-align:${align};vertical-align:middle;border:1px solid #CBD5E1;${sepLeft}padding:4px 7px;${nowrap}`);
+    });
+    tsvLines.push(tsvCols.join('\t'));
+  });
+
+  const safeTitle = titleText.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+    <p style="font-family:Calibri,Arial,sans-serif;font-size:11pt;font-weight:bold;color:#0F172A;margin:0 0 4pt 0;">${safeTitle} — ${periodeTxt}</p>
+    ${clone.outerHTML}
+  </body></html>`;
+  const plainTxt = `${titleText} (${periodeTxt})\n` + tsvLines.join('\n');
+
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([htmlDoc], { type: 'text/html' }),
+          'text/plain': new Blob([plainTxt], { type: 'text/plain' }),
+        }),
+      ]);
+      copied = true;
+    }
+  } catch (_) {
+    copied = false;
+  }
+
+  if (!copied) {
+    const tmp = document.createElement('div');
+    tmp.contentEditable = 'true';
+    tmp.style.cssText = 'position:fixed;left:-9999px;top:0;background:#fff;color:#000;';
+    tmp.innerHTML = htmlDoc;
+    document.body.appendChild(tmp);
+    const range = document.createRange();
+    range.selectNodeContents(tmp);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    copied = document.execCommand('copy');
+    sel.removeAllRanges();
+    tmp.remove();
+  }
+
+  if (!copied) {
+    Swal.fire('❌ Gagal Menyalin', 'Browser membatasi akses clipboard. Coba gunakan browser Chrome/Edge.', 'error');
+    return;
+  }
+
+  const origHtml = btn.innerHTML;
+  btn.classList.add('copied');
+  btn.innerHTML = '✅ Tersalin untuk Word';
+  clearTimeout(btn._copyTimer);
+  btn._copyTimer = setTimeout(() => {
+    btn.classList.remove('copied');
+    btn.innerHTML = origHtml;
+  }, 2200);
+
+  if (typeof Swal !== 'undefined') {
+    Swal.fire({
+      toast: true, position: 'bottom-end', icon: 'success',
+      title: `Tabel "${titleText}" siap di-paste di Word (Ctrl+V)`,
+      showConfirmButton: false, timer: 2400, timerProgressBar: true,
+    });
+  }
 }
 
 // ============================================================
