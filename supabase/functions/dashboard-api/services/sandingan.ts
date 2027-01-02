@@ -31,6 +31,9 @@ export class SandinganService {
 
     const satkers = N.satkerList(p.kode_satker ?? null);
     if (satkers.length > 0) rows = rows.filter((r: any) => satkers.includes(String(r.kode_satker)));
+    if (p.cara_pengadaan) {
+      rows = rows.filter((r: any) => N.cara(r.cara_pengadaan) === String(p.cara_pengadaan));
+    }
 
     if (filterBasis === "realisasi") {
       if (p.metode_pengadaan || p.jenis_pengadaan || p.sumber_dana || p.sumber_transaksi) {
@@ -86,10 +89,15 @@ export class SandinganService {
     });
 
     if (p.status_paket) {
+      const stTargets = String(p.status_paket).split(/[|,]/).map(s => s.trim()).filter(Boolean);
       rows = rows.filter((r: any) => {
-        if (p.status_paket === "Belum Berproses") return !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi);
-        if (p.status_paket === "Sedang Berjalan") return ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi);
-        return r.status_realisasi === p.status_paket;
+        if (stTargets.includes("Belum Berproses") && !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi)) {
+          return true;
+        }
+        if (stTargets.includes("Sedang Berjalan") && ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi)) {
+          return true;
+        }
+        return stTargets.includes(r.status_realisasi);
       });
     }
     if (p.search) {
@@ -101,8 +109,12 @@ export class SandinganService {
 
     this.sortRows(rows, p.sort_by ?? null, (p.sort_dir ?? "desc") === "asc" ? 1 : -1);
     const baseSummary = this.summarize(rows, totalGabungan);
-    const useExactRealisasiAktual = !p.hanya_gabungan && gabMode !== "only" && gabMode !== "only_gabungan"
-      && !["Belum Berproses", "Tidak Dilaksanakan"].includes(String(p.status_paket ?? ""));
+    const statusTargetsAll = String(p.status_paket ?? "").split(/[|,]/).map(s => s.trim()).filter(Boolean);
+    const hasNonRealStatusOnly = statusTargetsAll.length > 0
+      && statusTargetsAll.every(s => ["Belum Berproses", "Tidak Dilaksanakan"].includes(s));
+    const useExactRealisasiAktual = !p.hanya_gabungan && !p.cara_pengadaan
+      && gabMode !== "only" && gabMode !== "only_gabungan"
+      && !hasNonRealStatusOnly;
     const summary = {
       ...baseSummary,
       total_dipisah: totalDipisah,
@@ -350,9 +362,10 @@ export class SandinganService {
         sumber_transaksi: c.sumber_transaksi,
       }, p, satkers)) return false;
       if (p.status_paket) {
-        if (["Belum Berproses", "Tidak Dilaksanakan"].includes(String(p.status_paket))) return false;
-        if (p.status_paket === "Sedang Berjalan" && !["Sedang Berjalan", "Campuran"].includes(c.status_realisasi)) return false;
-        if (p.status_paket !== "Sedang Berjalan" && c.status_realisasi !== p.status_paket) return false;
+        const stTargets = String(p.status_paket).split(/[|,]/).map(s => s.trim()).filter(Boolean);
+        const matchBatal = stTargets.some(t => t === c.status_realisasi)
+          || (stTargets.includes("Sedang Berjalan") && ["Sedang Berjalan", "Campuran"].includes(c.status_realisasi));
+        if (!matchBatal) return false;
       }
       if (terms.length > 0 && !N.containsAny(terms, c.nama_paket_rup, c.kode_rup, c.nama_satker, c.nama_penyedia, c.nama_paket_realisasi, c.kode_paket)) {
         return false;
@@ -371,10 +384,15 @@ export class SandinganService {
 
     let sandRowsForCompare = filteredSandRows;
     if (p.status_paket) {
+      const stTargets = String(p.status_paket).split(/[|,]/).map(s => s.trim()).filter(Boolean);
       sandRowsForCompare = sandRowsForCompare.filter((r: any) => {
-        if (p.status_paket === "Belum Berproses") return !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi);
-        if (p.status_paket === "Sedang Berjalan") return ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi);
-        return r.status_realisasi === p.status_paket;
+        if (stTargets.includes("Belum Berproses") && !r.ada_realisasi && !["Dibatalkan", "Tidak Dilaksanakan"].includes(r.status_realisasi)) {
+          return true;
+        }
+        if (stTargets.includes("Sedang Berjalan") && ["Sedang Berjalan", "Campuran"].includes(r.status_realisasi)) {
+          return true;
+        }
+        return stTargets.includes(r.status_realisasi);
       });
     }
     if (terms.length > 0) {
@@ -458,7 +476,7 @@ export class SandinganService {
     }, p, []);
   }
 
-  private projectByRealisasiFilters(row: any, p: Record<string, any>): any {
+  public projectByRealisasiFilters(row: any, p: Record<string, any>): any {
     if (!row.ada_realisasi || !Array.isArray(row.realisasi_list) || row.realisasi_list.length === 0) {
       return row;
     }

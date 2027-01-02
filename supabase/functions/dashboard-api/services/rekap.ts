@@ -152,31 +152,51 @@ export class RekapService {
       ada_data_efisiensi: r.jumlah_selesai_efi > 0,
     })).sort(desc("total"));
 
-    // c.1) Sumber Transaksi (sinkron Sandingan)
+    // c.1) Sumber Transaksi (sinkron Sandingan RUP, termasuk multi-kanal pada realisasi_list)
     const tr: Record<string, any> = {};
-    for (const r of rows) {
-      const k = r.ada_realisasi
-        ? ((r.sumber_transaksi ?? "") || "Tidak Diketahui")
-        : (sumberTransaksiGroupLabel(r.metode_pengadaan_rup ?? null) || "Belum Ada Transaksi");
+    const addTransaksiRow = (k: string, pr: any, countUnmatched: boolean) => {
       tr[k] ??= {
         sumber_transaksi: k, total: 0, belum: 0, on_process: 0, selesai: 0, dibatalkan: 0,
         nilai_pagu: 0, nilai_kontrak: 0, tidak_match: 0,
         pagu_selesai: 0, kontrak_selesai: 0, jumlah_selesai_efi: 0,
       };
-      tr[k].total++; tr[k].nilai_pagu += Number(r.pagu ?? 0);
-      if (r.is_unmatched) tr[k].tidak_match++;
-      if (isBelum(r)) tr[k].belum++;
-      else if (isBatal(r)) tr[k].dibatalkan++;
+      tr[k].total++; tr[k].nilai_pagu += Number(pr.pagu ?? 0);
+      if (countUnmatched && pr.is_unmatched) tr[k].tidak_match++;
+      if (isBelum(pr)) tr[k].belum++;
+      else if (isBatal(pr)) tr[k].dibatalkan++;
       else {
-        tr[k].nilai_kontrak += Number(r.nilai_kontrak ?? 0);
-        if (isSelesai(r)) {
+        tr[k].nilai_kontrak += Number(pr.nilai_kontrak ?? 0);
+        if (isSelesai(pr)) {
           tr[k].selesai++;
-          if (isKnownEfi(r)) {
-            tr[k].pagu_selesai += basisPaguEfi(r);
-            tr[k].kontrak_selesai += Number(r.nilai_kontrak ?? 0);
+          if (isKnownEfi(pr)) {
+            tr[k].pagu_selesai += basisPaguEfi(pr);
+            tr[k].kontrak_selesai += Number(pr.nilai_kontrak ?? 0);
             tr[k].jumlah_selesai_efi++;
           }
-        } else if (isBerjalan(r)) tr[k].on_process++;
+        } else if (isBerjalan(pr)) tr[k].on_process++;
+      }
+    };
+    for (const r of rows) {
+      if (!r.ada_realisasi) {
+        const k = sumberTransaksiGroupLabel(r.metode_pengadaan_rup ?? null) || "Belum Ada Transaksi";
+        addTransaksiRow(k, r, true);
+        continue;
+      }
+      const channels = new Set<string>();
+      if (Array.isArray(r.realisasi_list) && r.realisasi_list.length > 0) {
+        for (const x of r.realisasi_list) {
+          const ch = (x.sumber_transaksi ?? "") || "Tidak Diketahui";
+          channels.add(sumberTransaksiGroupLabel(ch) ?? ch);
+        }
+      } else {
+        const ch = (r.sumber_transaksi ?? "") || "Tidak Diketahui";
+        channels.add(sumberTransaksiGroupLabel(ch) ?? ch);
+      }
+      for (const k of channels) {
+        const pr = (channels.size > 1 || (Array.isArray(r.realisasi_list) && r.realisasi_list.length > 1))
+          ? this.sandingan.projectByRealisasiFilters(r, { sumber_transaksi: k })
+          : r;
+        addTransaksiRow(k, pr, true);
       }
     }
     const rekapTransaksi = Object.values(tr).map((r: any) => ({

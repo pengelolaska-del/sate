@@ -1996,6 +1996,16 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
               <option value="Belum Berproses">⏳ Belum Berproses / Belum Terealisasi</option>
               <option value="Tidak Dilaksanakan">🚫 Tidak Dilaksanakan</option>
               <option value="Dibatalkan">❌ Dibatalkan</option>
+              <option value="Dibatalkan|Tidak Dilaksanakan">❌ Dibatalkan &amp; Tidak Dilaksanakan</option>
+            </select>
+          </div>
+          <!-- Cara Pengadaan -->
+          <div class="fld">
+            <label>Cara Pengadaan (RUP)</label>
+            <select id="sand-cara" onchange="applySand()">
+              <option value="">Semua</option>
+              <option value="Penyedia">Penyedia</option>
+              <option value="Swakelola">Swakelola</option>
             </select>
           </div>
           <!-- Sumber Dana -->
@@ -2198,7 +2208,7 @@ table.an-matrix td.an-delta{border-left:2px solid #CBD5E1;background:#FAFBFD}
     </div>
 
     <!-- Tabel Sandingan (mode: Detail Paket) -->
-    <div class="tbl-wrap" id="sand-detail-view">
+    <div class="tbl-wrap" id="sand-detail-view" style="scroll-margin-top:68px">
       <div class="tbl-topbar">
         <span class="tbl-topbar-info" id="sand-tbl-info">—</span>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -3619,7 +3629,7 @@ const CLIENT_MUTATING_ACTIONS = new Set([
   'createAdminUser', 'toggleAdminUser', 'savePenyediaKategori', 'importPenyediaCsv',
 ]);
 
-const CLIENT_CACHE_PREFIX = 'sate_api_cache_v2:';
+const CLIENT_CACHE_PREFIX = 'sate_api_cache_v3:';
 
 function canonicalClientVal(v) {
   if (v === null || v === undefined) return undefined;
@@ -8139,7 +8149,7 @@ function resetSand()  {
   SAND.f = {};
   SAND.filterBasis = '';
   comboClear('sand-satker');
-  ['sand-metode','sand-jenis','sand-status','sand-sumber','sand-transaksi'].forEach(id => {
+  ['sand-metode','sand-jenis','sand-status','sand-cara','sand-sumber','sand-transaksi'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
   document.getElementById('sand-search').value = '';
@@ -8237,6 +8247,7 @@ function readSandFilter() {
   COMBO_APPLIED['sand-satker'] = v('sand-satker');
   return {
     kode_satker:      v('sand-satker'),
+    cara_pengadaan:   v('sand-cara'),
     metode_pengadaan: v('sand-metode'),
     jenis_pengadaan:  v('sand-jenis'),
     status_paket:     v('sand-status'),
@@ -8423,9 +8434,11 @@ async function gotoSandingan(f = {}) {
   const rincianWrap = document.getElementById('sand-vt-rincian-wrap');
   if (rincianWrap) rincianWrap.style.display = 'none';
   // Reset filter lain agar angka persis dengan yang diklik di Rekap
+  SAND.filterBasis = f.filter_basis || '';
   comboClear('sand-satker');
   COMBO_APPLIED['sand-satker'] = '';
   ['sand-sumber','sand-search'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ensureSelectOption('sand-cara',      f.cara      || '');
   ensureSelectOption('sand-metode',    f.metode    || '');
   ensureSelectOption('sand-jenis',     f.jenis     || '');
   ensureSelectOption('sand-status',    f.status    || '');
@@ -8433,6 +8446,7 @@ async function gotoSandingan(f = {}) {
   document.getElementById('sand-hanya-gabungan').checked = !!f.hanya_gabungan;
   SAND.f = {
     kode_satker:      '',
+    cara_pengadaan:   f.cara      || '',
     metode_pengadaan: f.metode    || '',
     jenis_pengadaan:  f.jenis     || '',
     status_paket:     f.status    || '',
@@ -8449,10 +8463,13 @@ async function gotoSandingan(f = {}) {
   document.getElementById('sand-detail-view').style.display = 'block';
   document.getElementById('sand-alt-view').style.display = 'none';
   await loadSandingan(1);
-  document.getElementById('sec-sandingan')?.scrollIntoView({ behavior:'smooth' });
+  const targetEl = f.scrollToData === false
+    ? document.getElementById('sec-sandingan')
+    : (document.getElementById('sand-detail-view') || document.getElementById('sec-sandingan'));
+  targetEl?.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 const filterSandByJenis     = (jenisPengadaan, statusPaket) => gotoSandingan({ jenis: jenisPengadaan, status: statusPaket });
-const filterSandByMetode    = (metode, statusPaket)         => gotoSandingan({ metode, status: statusPaket });
+const filterSandByMetode    = (metode, statusPaket, caraPengadaan = 'Penyedia') => gotoSandingan({ metode, status: statusPaket, cara: caraPengadaan });
 const filterSandByTransaksi = (transaksi, statusPaket)      => gotoSandingan({ transaksi, status: statusPaket });
 // Shortcut "cari kasus 1 kode RUP dipakai banyak kontrak" utk metode
 // tertentu — dipakai tombol cepat di panel filter Sandingan RUP.
@@ -8531,6 +8548,7 @@ async function loadSandingan(page=1) {
       tahun,
       periode:          bulan ? tahun + '-' + bulan : undefined,
       kode_satker:      f.kode_satker      || undefined,
+      cara_pengadaan:   f.cara_pengadaan   || undefined,
       metode_pengadaan: f.metode_pengadaan || undefined,
       jenis_pengadaan:  f.jenis_pengadaan  || undefined,
       status_paket:     f.status_paket     || undefined,
@@ -9470,7 +9488,7 @@ async function loadRekap() {
           <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Sedang Berjalan');return false" title="Lihat paket Sedang Berjalan di Sandingan RUP">${fmt(r.sedang_berjalan)}</a>
         </td>
         <td class="text-right mono">
-          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Lihat paket Belum Berproses di Sandingan RUP">${fmt(r.belum_berproses)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
+          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Belum Berproses');return false" title="Lihat paket Belum Berproses di Sandingan RUP">${fmt(r.belum_berproses)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByJenis('${escJs(r.jenis_pengadaan)}','Dibatalkan|Tidak Dilaksanakan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan / Tidak Dilaksanakan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
         <td class="text-right" style="min-width:105px">
           <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
@@ -9488,7 +9506,7 @@ async function loadRekap() {
         <td class="text-right mono">${IDRf(jTotVal)}</td>
         <td class="text-right mono rk-col-sep"><a href="#sandingan" class="rk-link" style="color:#15803D" onclick="gotoSandingan({status:'Selesai'});return false">${fmt(jTotSel)}</a></td>
         <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#B45309" onclick="gotoSandingan({status:'Sedang Berjalan'});return false">${fmt(jTotJln)}</a></td>
-        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#475569" onclick="gotoSandingan({status:'Belum Berproses'});return false">${fmt(jTotBlm)}</a>${jTotBtl > 0 ? ` <a href="#sandingan" style="font-size:10px;color:#DC2626;text-decoration:none" onclick="gotoSandingan({status:'Dibatalkan'});return false">(${jTotBtl} btl)</a>` : ''}</td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#475569" onclick="gotoSandingan({status:'Belum Berproses'});return false">${fmt(jTotBlm)}</a>${jTotBtl > 0 ? ` <a href="#sandingan" style="font-size:10px;color:#DC2626;text-decoration:none" onclick="gotoSandingan({status:'Dibatalkan|Tidak Dilaksanakan'});return false">(${jTotBtl} btl)</a>` : ''}</td>
         <td class="text-right" style="font-size:11.5px">${jTotProg.toFixed(1)}%</td>
         ${efiCellsHtml(sumEfiRow(jenis), true)}
       </tr>` : `<tr><td colspan="10"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
@@ -9503,6 +9521,11 @@ async function loadRekap() {
 
     // ── c) Tabel Metode Pemilihan ──
     const metode = d.rekap_metode || [];
+    const mTotAll = metode.reduce((s,r)=>s+Number(r.total||0),0);
+    const mTotBlm = metode.reduce((s,r)=>s+Number(r.belum||0),0);
+    const mTotBtl = metode.reduce((s,r)=>s+Number(r.dibatalkan||0),0);
+    const mTotJln = metode.reduce((s,r)=>s+Number(r.on_process||0),0);
+    const mTotSel = metode.reduce((s,r)=>s+Number(r.selesai||0),0);
     cariMetodeTbody.innerHTML = metode.length ? metode.map((r,i) => `
       <tr>
         <td class="mono" style="color:#94A3B8">${i+1}</td>
@@ -9511,7 +9534,7 @@ async function loadRekap() {
           <a href="#sandingan" class="rk-link" style="font-weight:700" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}');return false" title="Klik untuk lihat semua paket metode ${escJs(r.metode_pengadaan)}">${fmt(r.total)}</a>
         </td>
         <td class="text-right mono rk-col-sep">
-          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
+          <a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang belum berproses">${fmt(r.belum)}</a>${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Dibatalkan|Tidak Dilaksanakan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan / Tidak Dilaksanakan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByMetode('${escJs(r.metode_pengadaan)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.metode_pengadaan)} yang sedang berjalan">${fmt(r.on_process)}</a>
@@ -9523,10 +9546,10 @@ async function loadRekap() {
       </tr>`).join('') + `
       <tr class="rk-total-row">
         <td colspan="2">Total (Penyedia)</td>
-        <td class="text-right mono">${fmt(metode.reduce((s,r)=>s+Number(r.total||0),0))}</td>
-        <td class="text-right mono rk-col-sep" style="color:#475569">${fmt(metode.reduce((s,r)=>s+Number(r.belum||0),0))}</td>
-        <td class="text-right mono" style="color:#B45309">${fmt(metode.reduce((s,r)=>s+Number(r.on_process||0),0))}</td>
-        <td class="text-right mono" style="color:#15803D">${fmt(metode.reduce((s,r)=>s+Number(r.selesai||0),0))}</td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" onclick="filterSandByMetode('','');return false">${fmt(mTotAll)}</a></td>
+        <td class="text-right mono rk-col-sep"><a href="#sandingan" class="rk-link" style="color:#475569" onclick="filterSandByMetode('','Belum Berproses');return false">${fmt(mTotBlm)}</a>${mTotBtl > 0 ? ` <a href="#sandingan" style="font-size:10px;color:#DC2626;text-decoration:none" onclick="filterSandByMetode('','Dibatalkan|Tidak Dilaksanakan');return false">(${mTotBtl} btl)</a>` : ''}</td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#B45309" onclick="filterSandByMetode('','Sedang Berjalan');return false">${fmt(mTotJln)}</a></td>
+        <td class="text-right mono"><a href="#sandingan" class="rk-link" style="color:#15803D" onclick="filterSandByMetode('','Selesai');return false">${fmt(mTotSel)}</a></td>
         ${efiCellsHtml(sumEfiRow(metode), true)}
       </tr>` : `<tr><td colspan="8"><div class="empty-state"><p>Tidak ada data.</p></div></td></tr>`;
 
@@ -9553,7 +9576,7 @@ async function loadRekap() {
         <td class="text-right mono rk-col-sep">
           ${r.belum > 0
             ? `<a href="#sandingan" class="rk-num-pill rk-pill-belum" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Belum Berproses');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang belum berproses">${fmt(r.belum)}</a>`
-            : '<span style="color:#CBD5E1">—</span>'}${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Dibatalkan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
+            : '<span style="color:#CBD5E1">—</span>'}${r.dibatalkan > 0 ? ` <a href="#sandingan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Dibatalkan|Tidak Dilaksanakan');return false" title="Lihat ${r.dibatalkan} paket Dibatalkan / Tidak Dilaksanakan" style="font-size:10px;color:#DC2626;font-weight:700;text-decoration:none">(${r.dibatalkan} btl)</a>` : ''}
         </td>
         <td class="text-right mono">
           <a href="#sandingan" class="rk-num-pill rk-pill-berjalan" onclick="filterSandByTransaksi('${escJs(r.sumber_transaksi)}','Sedang Berjalan');return false" title="Klik untuk lihat paket ${escJs(r.sumber_transaksi)} yang sedang berjalan">${fmt(r.on_process)}</a>
